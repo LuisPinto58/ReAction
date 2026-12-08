@@ -1,11 +1,239 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Landing pages</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ReAction — Circular Tech Hub</title>
+  <meta name="description" content="ReAction is a gamified web platform that turns a tech hub's recycling into a team sport: missions, swaps, a shared heat map and a start-up ranking.">
+  <meta property="og:title" content="ReAction — Sorting is a team sport.">
+  <meta property="og:description" content="Missions, swaps and a shared heat map for greener hubs and start-ups.">
+
+  <link rel="preload" href="assets/fonts/Panchang-Extrabold.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/main.js" defer></script>
 </head>
 <body>
-    <p>Hello world!</p>
+
+  <header>
+    <div class="wrap">
+      <a class="logo" href="#top">ReAction</a>
+      <button aria-controls="menu" aria-expanded="false" aria-label="Menu">
+        <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+      <nav id="menu" aria-label="Main">
+        <ul>
+          <li><a href="#about">About us</a></li>
+          <li><a href="#panels">The platform</a></li>
+          <li><a href="#project">The project</a></li>
+          <li><a href="#team">Our team</a></li>
+        </ul>
+      </nav>
+      <a class="btn" href="https://www.figma.com/proto/L23nZCdMIGSAS8WueQpvfG/ReAction-prot%C3%B3tipo-web?node-id=0-1&t=IpV3ue6mLLF4pZPd-1" target="_blank" rel="noopener">Prototype</a>
+    </div>
+  </header>
+
+  <main id="top">
+
+    <section class="hero">
+      <div class="wrap">
+        <div>
+          <h1>Sorting<br>is a<br>team<br>sport.</h1>
+          <p>ReAction turns a tech hub’s recycling into a shared game: teams propose missions, swap equipment and watch their impact grow on one visible map.</p>
+          <div class="actions">
+            <a class="btn" href="https://www.figma.com/proto/L23nZCdMIGSAS8WueQpvfG/ReAction-prot%C3%B3tipo-web?node-id=0-1&t=IpV3ue6mLLF4pZPd-1" target="_blank" rel="noopener">Explore the prototype</a>
+            <a class="link" href="https://ipppt-my.sharepoint.com/:w:/g/personal/40230258_esmad_ipp_pt/cQqZjuRCPHRoSZl-8X8r8hQQEgUDG-FCgMU47RqQG7JBtbP6Sw" target="_blank" rel="noopener">Read the GDD</a>
+          </div>
+        </div>
+        <figure>
+          <img
+            src="https://images.unsplash.com/photo-1781930221111-bdbf2f5621a5?auto=format&fit=crop&w=1200&q=75"
+            srcset="https://images.unsplash.com/photo-1781930221111-bdbf2f5621a5?auto=format&fit=crop&w=700&q=75 700w,
+                    https://images.unsplash.com/photo-1781930221111-bdbf2f5621a5?auto=format&fit=crop&w=1200&q=75 1200w,
+                    https://images.unsplash.com/photo-1781930221111-bdbf2f5621a5?auto=format&fit=crop&w=1800&q=75 1800w"
+            sizes="(max-width: 600px) 100vw, 46vw"
+            alt="Sunlit green hillside with pine trees and long shadows"
+            fetchpriority="high">
+          <figcaption><a href="https://unsplash.com/photos/yIRLKG90OTQ" target="_blank" rel="noopener">Photo: manhngo / Unsplash</a></figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="story" id="about">
+      <div class="wrap">
+        <h2>Our<br>story</h2>
+        <div>
+          <p class="lead">ReAction was born in a university classroom: four students in the course <em>Gamification and Interactive Narratives</em>, looking for a project that would actually be useful today. In the tech hubs around us, bins overflowed, nobody knew who sorted what, and good intentions never added up to anything you could see.</p>
+          <div class="cols">
+            <p>So we designed a platform for tech parks and start-up incubators where every bin, every vote and every swap counts — for the person who does it, for their start-up and for the hub as a whole.</p>
+            <p>Managers get the data to decide: landfill diversion, carbon footprint, fine risk and budget. Collaborators get a reason to show up. And the landfill gets a little less full every month.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panels" id="panels">
+      <div class="wrap">
+        <header>
+          <h2>Three panels.<br>One hub.</h2>
+          <p>Three connected views that turn waste records and budgets into a community everyone can see and take part in.</p>
+        </header>
+        <div>
+          <article>
+            <small>01</small>
+            <h3>Manager Panel</h3>
+            <p>Set up the park’s zones, landfill capacity and goals, log monthly expenses and get early warnings before overflow turns into fines.</p>
+            <ul><li>Landfill diversion</li><li>Carbon footprint</li><li>Operating budget</li></ul>
+          </article>
+          <article>
+            <small>02</small>
+            <h3>Personal Profile</h3>
+            <p>Your own contribution in one place: the missions you joined, the ones you completed and the items you swapped. Managers have one too.</p>
+            <ul><li>Active missions</li><li>Completed</li><li>Swaps</li></ul>
+          </article>
+          <article>
+            <small>03</small>
+            <h3>Shared Panel</h3>
+            <p>Where the hub plays together: propose and vote on missions, trade in the Swap Bank, follow the start-up ranking and the heat map.</p>
+            <ul><li>Missions</li><li>Swap Bank</li><li>Ranking</li><li>Heat map</li></ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="values">
+      <div class="wrap">
+        <h2>What we<br>believe in.</h2>
+        <ol>
+          <li>
+            <h3>Visible</h3>
+            <p>If you can’t see it, you can’t change it. Every sorting record shows up on the hub’s heat map, the start-up ranking and your profile.</p>
+          </li>
+          <li>
+            <h3>Collective</h3>
+            <p>No heroes, just a hub. Missions are proposed and voted on by the people who do them, and start-ups rank by team participation.</p>
+          </li>
+          <li>
+            <h3>Playful</h3>
+            <p>Votes, missions, a leaderboard and Re, our AI mascot. Doing the right thing should feel good, not like homework.</p>
+          </li>
+          <li>
+            <h3>Circular</h3>
+            <p>The best waste is the one never created. Swap first in the Swap Bank, sort second, throw away last.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="audience">
+      <div class="wrap">
+        <p>Built for</p>
+        <ul>
+          <li>Managers.</li>
+          <li>Collaborators.</li>
+          <li>Start-ups.</li>
+          <li>Hubs.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="journey">
+      <div class="wrap">
+        <header>
+          <h2>From first login<br>to a green hub.</h2>
+          <p>Whether you run the hub or work in it, ReAction grows with you in three stages.</p>
+        </header>
+        <ol>
+          <li>
+            <span>Onboarding</span>
+            <h3>Set up and discover</h3>
+            <p>Managers map the park’s zones, budget and goals. Collaborators join their start-up and take a first step: propose a mission or list an item in the Swap Bank.</p>
+          </li>
+          <li>
+            <span>Participation</span>
+            <h3>Vote, swap, sort</h3>
+            <p>ReAction becomes part of the weekly routine. Each week the community votes the top five missions, and every mission and swap pushes the start-up up the ranking.</p>
+          </li>
+          <li>
+            <span>Ecosystem</span>
+            <h3>Circular by default</h3>
+            <p>Zones turn green on the heat map, the team leads the ranking and circular habits become simply how the hub works.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="project" id="project">
+      <div class="wrap">
+        <h2>Explore the project.</h2>
+        <div>
+          <a href="https://ipppt-my.sharepoint.com/:w:/g/personal/40230258_esmad_ipp_pt/cQqZjuRCPHRoSZl-8X8r8hQQEgUDG-FCgMU47RqQG7JBtbP6Sw" target="_blank" rel="noopener">
+            <div>
+              <small>Document · SharePoint</small>
+              <h3>Game Design Document</h3>
+              <p>6D Framework, target behaviours, personas, activity loops, storylets and the Pinia state architecture.</p>
+            </div>
+            <span>Open the GDD</span>
+          </a>
+          <a href="https://www.figma.com/proto/L23nZCdMIGSAS8WueQpvfG/ReAction-prot%C3%B3tipo-web?node-id=0-1&t=IpV3ue6mLLF4pZPd-1" target="_blank" rel="noopener">
+            <div>
+              <small>Prototype · Figma</small>
+              <h3>Interactive web prototype</h3>
+              <p>Click through ReAction’s screens: landing, panels, missions and the Swap Bank.</p>
+            </div>
+            <span>View the prototype</span>
+          </a>
+          <a href="https://github.com/LuisPinto58/ReAction" target="_blank" rel="noopener">
+            <div>
+              <small>Code · GitHub</small>
+              <h3>Repository</h3>
+              <p>The Vue.js + Pinia web app, currently in development.</p>
+            </div>
+            <span>View on GitHub</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="team" id="team">
+      <div class="wrap">
+        <h2>The people behind it.</h2>
+        <ul>
+          <li><img src="assets/team/lara.jpg" alt="" width="64" height="64" loading="lazy"><h3>Lara Cunha</h3><p>Has ten ideas before breakfast. Turns one into a to-do list for the whole team.</p></li>
+          <li><img src="assets/team/luis.jpg" alt="" width="64" height="64" loading="lazy"><h3>Luís Pinto</h3><p>Judges people based on the car they drive.</p></li>
+          <li><img src="assets/team/margarida.jpg" alt="" width="64" height="64" loading="lazy"><h3>Margarida Costa</h3><p>Group 9</p></li>
+          <li><img src="assets/team/synd.jpg" alt="" width="64" height="64" loading="lazy"><h3>Synd Ferreira</h3><p>Group 9</p></li>
+        </ul>
+        <p>Gamification and Interactive Narratives · Bachelor’s in Web Technologies and Development</p>
+      </div>
+    </section>
+
+    <section class="join">
+      <div class="wrap">
+        <h2>Bring ReAction<br>to your hub.</h2>
+        <a class="btn" href="https://www.figma.com/proto/L23nZCdMIGSAS8WueQpvfG/ReAction-prot%C3%B3tipo-web?node-id=0-1&t=IpV3ue6mLLF4pZPd-1" target="_blank" rel="noopener">Try the prototype</a>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p class="wordmark" aria-hidden="true">ReAction</p>
+      <div>
+        <p>Collective action for a sustainable hub.</p>
+        <nav aria-label="Footer">
+          <a href="#about">About us</a>
+          <a href="#project">GDD &amp; Prototype</a>
+          <a href="https://github.com/LuisPinto58/ReAction" target="_blank" rel="noopener">GitHub</a>
+          <span>© 2026</span>
+        </nav>
+      </div>
+      <small>Typeface: Panchang by Indian Type Foundry, via <a href="https://www.fontshare.com/fonts/panchang" target="_blank" rel="noopener">Fontshare</a>.</small>
+    </div>
+  </footer>
+
 </body>
 </html>
