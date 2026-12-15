@@ -1,0 +1,101 @@
+/* Fonte do Design System: Plus Jakarta Sans (Google Fonts). A Panchang é local (./fonts). */
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+/* ReAction — tokens do Design System (Figma: página "Design System") */
+@font-face {
+  font-family: 'Panchang';
+  src: url('./fonts/Panchang-Extrabold.woff2') format('woff2');
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* Cores */
+  --color-text-primary: #111827;
+  --color-text-secondary: #6b7280;
+  --color-text-placeholder: #929894;
+  --color-text-on-brand: #111827;
+  --color-text-on-inverse: #ffffff;
+  --color-text-critical: #d9442e;
+  --color-text-error: #c63d2b;
+  --color-bg-page: #ffffff;
+  --color-bg-app: #f4f5f2;
+  --color-bg-input: #ffffff;
+  --color-bg-surface: #f5f5f5;
+  --color-bg-surface-mint: #edf2ee;
+  --color-bg-brand: #edf65d;
+  --color-bg-brand-contrast: #000000;
+  --color-bg-inverse: #193b30;
+  --color-border-default: #dfe2df;
+  --color-text-positive: #1f8a55;
+  --color-status-risk: #d9541a;
+
+  /* Espaçamentos */
+  --spacing-2xs: 4px;
+  --spacing-xs: 8px;
+  --spacing-sm: 12px;
+  --spacing-md: 16px;
+  --spacing-lg: 24px;
+
+  /* Raios */
+  --radius-sm: 12px;
+  --radius-md: 20px;
+  --radius-lg: 28px;
+  --radius-full: 999px;
+
+  --shadow-card: 0 8px 24px 0 rgba(0, 0, 0, 0.05);
+
+  /* Tipografia */
+  --font-display: 'Panchang', 'Plus Jakarta Sans', sans-serif;
+  --font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-body);
+  color: var(--color-text-primary);
+  background: var(--color-bg-page);
+  -webkit-font-smoothing: antialiased;
+}
+
+p,
+h1,
+h2,
+h3 {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font: inherit;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
