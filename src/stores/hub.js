@@ -1,20 +1,36 @@
 import { defineStore } from 'pinia'
 import { load, save } from './persist'
+import {
+  kgByType,
+  divertedKg,
+  totalKg,
+  diversionRate,
+  landfillOccupancy,
+  landfillMarginKg,
+  landfillStatus,
+  carbonFootprintTonnes,
+  mitigatedEmissionsTonnes,
+  budgetLeft,
+  expensesByCategory,
+  wasteWeightKg,
+} from '@/data/metrics'
 
-// Dados iniciais do hub (frame "Manager onboarding" no Figma)
-// kg de CO₂e por cada kg de resíduos que vai para aterro.
-// Valor ilustrativo para o protótipo (1 420 kg × 0.45 ≈ 0.64 t, como no Figma).
-export const LANDFILL_CO2_FACTOR = 0.45
+// Chave do localStorage. Mudar a versão apaga os dados antigos guardados no browser.
+const STORAGE_KEY = 'hub-v2'
 
+// Dados iniciais do hub fictício (Lisbon Green Hub).
+// Os registos de contentores e despesas de exemplo dão os números do Figma:
+// aterro 71%, desvio 64%, carbono 0.64 t, €7,850 gastos de €12,400.
 const defaultHub = {
   name: 'Lisbon Green Hub',
   collaboratorPin: '123456', // PIN partilhado com os colaboradores
   managerPin: '654321', // PIN privado do gestor
   setupComplete: false,
   hubConfig: {
-    monthlyBudget: 12400,
-    landfillCapacity: 2000,
-    diversionGoal: 70,
+    monthlyBudget: 12400, // Budget financeiro (€)
+    landfillCapacity: 2000, // Quota máxima mensal do aterro (kg)
+    diversionGoal: 70, // Meta mensal de taxa de desvio (%)
+    population: 119, // População total do hub
     rankingReward: '',
   },
   startups: [
@@ -36,33 +52,32 @@ const defaultHub = {
     { id: 'F', name: 'Garden' },
     { id: 'G', name: 'Loading Dock' },
   ],
-  operationalExpenses: [
-    { id: 1, description: 'Waste collection service', date: '2026-11-03', amount: 2400 },
-    { id: 2, description: 'Recycling bins (x12)', date: '2026-11-05', amount: 1150 },
-    { id: 3, description: 'Bin maintenance', date: '2026-11-10', amount: 600 },
+  // Registos de contentores esvaziados: { type, capacity (L), quantity, zoneId, userId, date }
+  // O peso é calculado: densidade × capacidade × quantidade (ver src/data/metrics.js)
+  wasteRecords: [
+    { id: 1, type: 'general', capacity: 1100, quantity: 6, zoneId: 'C', userId: 1, date: '2026-12-02' },
+    { id: 2, type: 'general', capacity: 240, quantity: 2, zoneId: 'B', userId: 1, date: '2026-12-04' },
+    { id: 3, type: 'organic', capacity: 1100, quantity: 2, zoneId: 'B', userId: 1, date: '2026-12-05' },
+    { id: 4, type: 'glass', capacity: 1100, quantity: 1, zoneId: 'B', userId: 1, date: '2026-12-07' },
+    { id: 5, type: 'glass', capacity: 240, quantity: 2, zoneId: 'A', userId: 1, date: '2026-12-08' },
+    { id: 6, type: 'paper', capacity: 1100, quantity: 3, zoneId: 'C', userId: 1, date: '2026-12-09' },
+    { id: 7, type: 'plastic', capacity: 240, quantity: 3, zoneId: 'D', userId: 1, date: '2026-12-10' },
   ],
-  // Números do mês (fixos no hub fictício) — cartão "This month at a glance"
-  monthStats: {
-    landfillKg: 1420, // resíduos que já foram para aterro este mês
-    diversionRate: 64, // % de resíduos desviados do aterro
-  },
-  fineRiskThreshold: 75, // % de ocupação do aterro a partir da qual há risco de coima
+  // Despesas: { category, description, amount (€), date }
+  operationalExpenses: [
+    { id: 1, category: 'Waste management and collection', description: 'Waste collection service', amount: 2400, date: '2026-12-03' },
+    { id: 2, category: 'Materials and equipment', description: 'Recycling bins (x12)', amount: 1150, date: '2026-12-05' },
+    { id: 3, category: 'Materials and equipment', description: 'Bin maintenance', amount: 600, date: '2026-12-10' },
+    { id: 4, category: 'Events and campaigns', description: 'Zero-waste week campaign', amount: 1500, date: '2026-12-11' },
+    { id: 5, category: 'Waste management and collection', description: 'Municipal waste invoice', amount: 2200, date: '2026-12-12' },
+  ],
   badges: [{ id: 1, name: 'Landfill Guardians', description: 'The hub reached its monthly diversion goal.' }],
-  wasteRecords: [],
   startupRanking: [],
 }
 
-export const EXPENSE_OPTIONS = [
-  'Waste collection service',
-  'Recycling bins',
-  'Bin maintenance',
-  'Hardware repair',
-  'Other expenses',
-]
-
 export const useHubStore = defineStore('hub', {
   // Junta os dados guardados aos iniciais, para campos novos aparecerem mesmo com dados antigos no browser
-  state: () => ({ ...structuredClone(defaultHub), ...load('hub', {}) }),
+  state: () => ({ ...structuredClone(defaultHub), ...load(STORAGE_KEY, {}) }),
   getters: {
     getHubConfig: (state) => state.hubConfig,
     getHubZones: (state) => state.hubZones,
@@ -70,17 +85,67 @@ export const useHubStore = defineStore('hub', {
     getWasteRecords: (state) => state.wasteRecords,
     getStartupRanking: (state) => state.startupRanking,
     getStartups: (state) => state.startups,
-    totalExpenses: (state) => state.operationalExpenses.reduce((sum, e) => sum + Number(e.amount), 0),
-    landfillOccupancy: (state) =>
-      Math.round((state.monthStats.landfillKg / state.hubConfig.landfillCapacity) * 100),
-    budgetLeft(state) {
-      return state.hubConfig.monthlyBudget - this.totalExpenses
+
+    // ---------- Resíduos ----------
+    wasteKg: (state) => kgByType(state.wasteRecords), // { general, paper, plastic, glass, organic }
+    divertedKg() {
+      return divertedKg(this.wasteKg)
     },
-    // Pegada de carbono calculada a partir dos kg que foram para aterro (em toneladas)
-    carbonTonnes: (state) => (state.monthStats.landfillKg * LANDFILL_CO2_FACTOR) / 1000,
-    diversionGoalReached: (state) => state.monthStats.diversionRate >= state.hubConfig.diversionGoal,
+    totalWasteKg() {
+      return totalKg(this.wasteKg)
+    },
+    diversionRate() {
+      return diversionRate(this.wasteKg)
+    },
+    diversionGoalReached(state) {
+      return this.diversionRate >= state.hubConfig.diversionGoal
+    },
+
+    // ---------- Aterro (A = kg de indiferenciado, Q = quota máxima) ----------
+    landfillKg() {
+      return this.wasteKg.general
+    },
+    landfillOccupancy(state) {
+      return landfillOccupancy(this.landfillKg, state.hubConfig.landfillCapacity)
+    },
+    landfillMarginKg(state) {
+      return landfillMarginKg(this.landfillKg, state.hubConfig.landfillCapacity)
+    },
+    landfillStatus() {
+      return landfillStatus(this.landfillOccupancy)
+    },
+
+    // ---------- Carbono ----------
+    carbonTonnes() {
+      return carbonFootprintTonnes(this.landfillKg)
+    },
+    // Recebe o nº de artigos trocados (store das Trocas) — ex.: hub.mitigatedTonnes(5)
+    mitigatedTonnes() {
+      return (swappedItems = 0) => mitigatedEmissionsTonnes(this.wasteKg, swappedItems)
+    },
+
+    // ---------- Orçamento ----------
+    totalExpenses: (state) => state.operationalExpenses.reduce((sum, e) => sum + Number(e.amount), 0),
+    budgetLeft: (state) => budgetLeft(state.hubConfig.monthlyBudget, state.operationalExpenses),
+    expensesByCategory: (state) => expensesByCategory(state.operationalExpenses),
   },
   actions: {
+    /** Registo de contentores esvaziados (usado no Mapa: "Log a sorted bin") */
+    addWasteRecord({ type, capacity, quantity, zoneId, userId }) {
+      const id = Math.max(0, ...this.wasteRecords.map((r) => r.id)) + 1
+      const record = {
+        id,
+        type,
+        capacity: Number(capacity),
+        quantity: Number(quantity),
+        zoneId,
+        userId,
+        date: new Date().toISOString().slice(0, 10),
+      }
+      this.wasteRecords.push(record)
+      this.persist()
+      return { ...record, weightKg: wasteWeightKg(record) }
+    },
     addStartup({ name, description }) {
       const id = Math.max(0, ...this.startups.map((s) => s.id)) + 1
       this.startups.push({ id, name: name.trim(), description: description.trim() })
@@ -91,13 +156,14 @@ export const useHubStore = defineStore('hub', {
       if (startup) Object.assign(startup, changes)
       this.persist()
     },
-    addExpense({ amount, description }) {
+    addExpense({ amount, category, description, date }) {
       const id = Math.max(0, ...this.operationalExpenses.map((e) => e.id)) + 1
       this.operationalExpenses.push({
         id,
-        description,
+        category,
+        description: description || category,
         amount: Number(amount),
-        date: new Date().toISOString().slice(0, 10),
+        date: date || new Date().toISOString().slice(0, 10),
       })
       this.persist()
     },
@@ -109,7 +175,7 @@ export const useHubStore = defineStore('hub', {
       this.persist()
     },
     persist() {
-      save('hub', this.$state)
+      save(STORAGE_KEY, this.$state)
     },
   },
 })

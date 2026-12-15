@@ -5,7 +5,8 @@ import { useRouter } from 'vue-router'
 import AppNavbar from '@/components/AppNavbar.vue'
 import FormField from '@/components/FormField.vue'
 import AppIcon from '@/components/AppIcon.vue'
-import { useHubStore, EXPENSE_OPTIONS } from '@/stores/hub'
+import { useHubStore } from '@/stores/hub'
+import { EXPENSE_CATEGORIES, landfillStatus, MAX_FINE_EUR } from '@/data/metrics'
 import { useUsersStore } from '@/stores/users'
 
 const router = useRouter()
@@ -22,6 +23,7 @@ const formats = {
   monthlyBudget: (n) => `€ ${n.toLocaleString('en-US')}`,
   landfillCapacity: (n) => `${spaced(n)} kg`,
   diversionGoal: (n) => `${n} %`,
+  population: (n) => String(n),
 }
 
 // Cópia local para editar; só vai para a store ao carregar em "Save & exit"
@@ -29,7 +31,7 @@ const config = reactive({ ...hub.hubConfig })
 const zones = reactive(hub.hubZones.map((z) => ({ ...z })))
 
 // Campos numéricos: mostram o valor formatado e passam ao número simples quando estão a ser editados
-const editing = reactive({ monthlyBudget: false, landfillCapacity: false, diversionGoal: false })
+const editing = reactive({ monthlyBudget: false, landfillCapacity: false, diversionGoal: false, population: false })
 function numberField(key) {
   return computed({
     get: () => (editing[key] ? String(config[key]) : formats[key](config[key])),
@@ -42,14 +44,38 @@ function numberField(key) {
 const budgetField = numberField('monthlyBudget')
 const capacityField = numberField('landfillCapacity')
 const goalField = numberField('diversionGoal')
+const populationField = numberField('population')
 
-// ---------- "This month at a glance" ----------
-const occupancy = computed(() => Math.round((hub.monthStats.landfillKg / config.landfillCapacity) * 100))
+// ---------- "This month at a glance" (fórmulas em src/data/metrics.js) ----------
+// Usa a capacidade e o orçamento que estão a ser editados, para os indicadores reagirem logo
+const occupancy = computed(() => Math.round((hub.landfillKg / config.landfillCapacity) * 100))
+const marginKg = computed(() => config.landfillCapacity - hub.landfillKg)
+const status = computed(() => landfillStatus(occupancy.value))
+const statusMessage = computed(() => {
+  if (status.value === 'exceeded')
+    return `Limit exceeded! Risk of a municipal fine of up to ${euro(MAX_FINE_EUR)} and higher waste fees.`
+  if (status.value === 'critical') return `Critical margin: ${occupancy.value}% used. Only ${spaced(marginKg.value)} kg left!`
+  return 'Safe operation.'
+})
+const diversion = computed(() => Math.round(hub.diversionRate))
 const budgetLeft = computed(() => config.monthlyBudget - hub.totalExpenses)
 const budgetLeftPercent = computed(() =>
   Math.max(0, Math.min(100, (budgetLeft.value / config.monthlyBudget) * 100)),
 )
-const goalReached = computed(() => hub.monthStats.diversionRate >= config.diversionGoal)
+const goalReached = computed(() => hub.diversionRate >= config.diversionGoal)
+
+// Distribuição orçamental por categoria
+const distribution = computed(() =>
+  EXPENSE_CATEGORIES.map((category, i) => {
+    const amount = hub.expensesByCategory[category] ?? 0
+    return {
+      category,
+      amount,
+      percent: hub.totalExpenses ? (amount / hub.totalExpenses) * 100 : 0,
+      tone: ['dark', 'brand', 'mint', 'grey'][i],
+    }
+  }),
+)
 
 // ---------- Stepper (cores fixas do Figma) ----------
 const steps = [
@@ -93,21 +119,27 @@ function saveStartup() {
 }
 
 // ---------- Despesas ----------
-const expenseForm = reactive({ amount: '', option: 'Other expenses', custom: '', error: '' })
+const today = () => new Date().toISOString().slice(0, 10)
+const emptyExpense = () => ({ amount: '', category: EXPENSE_CATEGORIES[0], description: '', date: today(), error: '' })
+const expenseForm = reactive(emptyExpense())
 
 function addExpense() {
   const amount = Number(String(expenseForm.amount).replace(/[^\d.,]/g, '').replace(',', '.'))
-  const description = expenseForm.option === 'Other expenses' ? expenseForm.custom.trim() : expenseForm.option
   if (!amount || amount <= 0) {
     expenseForm.error = 'Enter an amount greater than 0.'
     return
   }
-  if (!description) {
-    expenseForm.error = 'Describe the expense.'
+  if (!expenseForm.date) {
+    expenseForm.error = 'Choose the date of the expense.'
     return
   }
-  hub.addExpense({ amount, description })
-  Object.assign(expenseForm, { amount: '', option: 'Other expenses', custom: '', error: '' })
+  hub.addExpense({
+    amount,
+    category: expenseForm.category,
+    description: expenseForm.description.trim(),
+    date: expenseForm.date,
+  })
+  Object.assign(expenseForm, emptyExpense())
 }
 
 // ---------- Guardar ----------
@@ -156,7 +188,7 @@ function saveAndExit() {
             <p class="muted small">
               <template v-if="goalReached">{{ badge.description }}</template>
               <template v-else>
-                Not earned yet this month: {{ hub.monthStats.diversionRate }}% of the {{ config.diversionGoal }}% goal.
+                Not earned yet this month: {{ diversion }}% of the {{ config.diversionGoal }}% goal.
               </template>
             </p>
           </div>
@@ -173,25 +205,25 @@ function saveAndExit() {
           </header>
 
           <div class="kpis">
-            <article class="kpi">
+            <article class="kpi" :class="`landfill-${status}`">
               <p class="overline">LANDFILL OCCUPANCY</p>
               <p class="kpi-value">{{ occupancy }}%</p>
               <div class="bar">
                 <div class="bar-fill dark" :style="{ width: `${Math.min(occupancy, 100)}%` }" />
-                <div class="bar-marker risk" :style="{ left: `${hub.fineRiskThreshold}%` }" />
+                <div class="bar-marker risk" :style="{ left: '75%' }" />
               </div>
               <p class="muted small">
-                {{ spaced(hub.monthStats.landfillKg) }} of {{ spaced(config.landfillCapacity) }} kg · risk at
-                {{ hub.fineRiskThreshold }}%
+                {{ spaced(hub.landfillKg) }} of {{ spaced(config.landfillCapacity) }} kg · risk at 75%
               </p>
+              <p class="status-message" role="status">{{ statusMessage }}</p>
             </article>
 
             <article class="kpi">
               <p class="overline">DIVERSION RATE</p>
-              <p class="kpi-value">{{ hub.monthStats.diversionRate }}%</p>
+              <p class="kpi-value">{{ diversion }}%</p>
               <div class="bar goal-bar">
                 <div class="bar-track">
-                  <div class="bar-fill brand" :style="{ width: `${hub.monthStats.diversionRate}%` }" />
+                  <div class="bar-fill brand" :style="{ width: `${diversion}%` }" />
                 </div>
                 <div class="bar-marker goal" :style="{ left: `${config.diversionGoal}%` }" />
               </div>
@@ -206,7 +238,7 @@ function saveAndExit() {
 
             <article class="kpi">
               <p class="overline">BUDGET LEFT</p>
-              <p class="kpi-value">{{ euro(budgetLeft) }}</p>
+              <p class="kpi-value" :class="budgetLeft >= 0 ? 'positive' : 'negative'">{{ euro(budgetLeft) }}</p>
               <div class="bar">
                 <div class="bar-fill brand" :style="{ width: `${budgetLeftPercent}%` }" />
               </div>
@@ -249,10 +281,12 @@ function saveAndExit() {
               @focusout="editing.diversionGoal = false"
             />
             <FormField
-              :model-value="users.collaboratorsCount"
+              v-model="populationField"
               label="Total collaborators"
-              readonly
-              helper="Automatic · updates as people join"
+              inputmode="numeric"
+              :helper="`Everyone in the hub · ${users.collaboratorsCount} registered on ReAction`"
+              @focusin="editing.population = true"
+              @focusout="editing.population = false"
             />
           </div>
           <FormField
@@ -317,30 +351,51 @@ function saveAndExit() {
             <div class="amount">
               <FormField v-model="expenseForm.amount" label="Amount" inputmode="decimal" placeholder="€ 0.00" />
             </div>
-            <FormField label="Description">
+            <FormField label="Category">
               <template #default="{ id }">
-                <select :id="id" v-model="expenseForm.option" class="select">
-                  <option v-for="option in EXPENSE_OPTIONS" :key="option">{{ option }}</option>
+                <select :id="id" v-model="expenseForm.category" class="select">
+                  <option v-for="category in EXPENSE_CATEGORIES" :key="category">{{ category }}</option>
                 </select>
                 <AppIcon name="chevron-down" :size="18" color="#111827" class="chevron" />
               </template>
             </FormField>
-            <FormField
-              v-model="expenseForm.custom"
-              label="Describe it"
-              placeholder="Type the expense…"
-              :readonly="expenseForm.option !== 'Other expenses'"
-            />
+            <FormField v-model="expenseForm.description" label="Describe it" placeholder="Type the expense…" />
+            <div class="date">
+              <FormField v-model="expenseForm.date" label="Date" type="date" />
+            </div>
             <button type="submit" class="button-dark add-expense">Add expense</button>
           </form>
           <p v-if="expenseForm.error" class="error" role="alert">{{ expenseForm.error }}</p>
-          <p class="muted small">Choose a description from the menu, or pick “Other expenses” to write your own.</p>
+          <p class="muted small">Choose a category, describe the expense and pick the date.</p>
+
+          <div v-if="hub.totalExpenses" class="distribution">
+            <p class="strong">Budget distribution</p>
+            <div class="stack" role="img" aria-label="Spending by category">
+              <span
+                v-for="item in distribution.filter((d) => d.amount)"
+                :key="item.category"
+                class="stack-part"
+                :class="item.tone"
+                :style="{ width: `${item.percent}%` }"
+              />
+            </div>
+            <ul class="legend">
+              <li v-for="item in distribution" :key="item.category">
+                <span class="dot" :class="item.tone" />
+                <span>{{ item.category }}</span>
+                <span class="legend-value">{{ euro(item.amount) }} · {{ Math.round(item.percent) }}%</span>
+              </li>
+            </ul>
+          </div>
 
           <ul class="expenses">
             <li v-for="expense in hub.operationalExpenses" :key="expense.id" class="expense">
-              <span class="expense-name">{{ expense.description }}</span>
+              <span class="expense-name">
+                {{ expense.description }}
+                <span class="expense-category">{{ expense.category }}</span>
+              </span>
               <span class="muted small">{{ shortDate.format(new Date(expense.date)) }}</span>
-              <span class="expense-amount">€ {{ expense.amount.toLocaleString('en-US', { minimumFractionDigits: 2 }) }}</span>
+              <span class="expense-amount">€ {{ Number(expense.amount).toLocaleString('en-US', { minimumFractionDigits: 2 }) }}</span>
             </li>
           </ul>
         </section>
@@ -611,7 +666,7 @@ function saveAndExit() {
   flex-direction: column;
   gap: 10px;
   min-width: 0;
-  height: 184px;
+  min-height: 184px;
   padding: 24px;
   border-radius: var(--radius-lg);
   background: var(--color-bg-app);
@@ -632,6 +687,34 @@ function saveAndExit() {
 
 .kpi-value.positive {
   color: var(--color-text-positive);
+}
+
+.kpi-value.negative {
+  color: var(--color-text-critical);
+}
+
+.status-message {
+  font-weight: 600;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--color-text-positive);
+}
+
+.landfill-critical .status-message {
+  color: var(--color-status-risk);
+}
+
+.landfill-critical .bar-fill {
+  background: var(--color-status-risk);
+}
+
+.landfill-exceeded .status-message,
+.landfill-exceeded .kpi-value {
+  color: var(--color-text-critical);
+}
+
+.landfill-exceeded .bar-fill {
+  background: var(--color-text-critical);
 }
 
 .bar {
@@ -815,8 +898,83 @@ function saveAndExit() {
 }
 
 .amount {
-  width: 180px;
+  width: 160px;
   flex-shrink: 0;
+}
+
+.date {
+  width: 170px;
+  flex-shrink: 0;
+}
+
+.distribution {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.stack {
+  display: flex;
+  height: 12px;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--color-bg-surface);
+}
+
+.stack-part {
+  height: 100%;
+}
+
+.legend {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.legend-value {
+  margin-left: auto;
+  font-weight: 600;
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+
+.dark {
+  background: var(--color-bg-inverse);
+}
+
+.brand {
+  background: var(--color-bg-brand);
+}
+
+.mint {
+  background: #9cc5ad;
+}
+
+.grey {
+  background: #c9ccc9;
+}
+
+.expense-category {
+  display: block;
+  margin-top: 2px;
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--color-text-secondary);
 }
 
 .select {
@@ -926,7 +1084,8 @@ function saveAndExit() {
     flex-direction: column;
     align-items: stretch;
   }
-  .amount {
+  .amount,
+  .date {
     width: 100%;
   }
 }
