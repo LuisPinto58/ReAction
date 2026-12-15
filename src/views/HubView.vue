@@ -1,0 +1,58 @@
+<script setup>
+// Página temporária: destino do login/registo até o "Hub overview" (Figma) ser implementado.
+import AppNavbar from '@/components/AppNavbar.vue'
+import { useUsersStore } from '@/stores/users'
+import { useHubStore } from '@/stores/hub'
+
+const users = useUsersStore()
+const hub = useHubStore()
+</script>
+
+<template>
+  <div class="hub-page">
+    <AppNavbar page="Hub" />
+    <main class="placeholder">
+      <p class="overline">{{ hub.name }}</p>
+      <h1>Welcome, {{ users.currentUser?.name }}</h1>
+      <p>The Hub overview is coming soon.</p>
+    </main>
+  </div>
+</template>
+
+<style scoped>
+.hub-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 40px;
+  min-height: 100vh;
+  padding: 22px 32px;
+  background: var(--color-bg-app);
+  font-family: var(--font-body);
+}
+
+.placeholder {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  max-width: 1376px;
+}
+
+.overline {
+  font-weight: 600;
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+h1 {
+  font-weight: 700;
+  font-size: 28px;
+}
+
+p {
+  color: var(--color-text-secondary);
+}
+</style>
