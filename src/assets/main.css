@@ -30,6 +30,10 @@
   --color-border-default: #dfe2df;
   --color-text-positive: #1f8a55;
   --color-status-risk: #d9541a;
+  /* Estados dos indicadores: verde (ok), amarelo (atenção), vermelho (crítico) */
+  --color-status-ok: #5cb87a;
+  --color-status-warning: #e9a83b;
+  --color-status-danger: #d9442e;
 
   /* Espaçamentos */
   --spacing-2xs: 4px;

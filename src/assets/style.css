@@ -6,10 +6,11 @@
 }
 @font-face {
   font-family: Jakarta;
-  src: url(./fonts/PlusJakartaSans-VariableFont_wght.ttf) format("ttf"); 
+  src: url(./fonts/PlusJakartaSans-VariableFont_wght.ttf) format("truetype");
+  font-weight: 200 800;
 }
 p {
-    font-family: Jakarta;
+    font-family: Jakarta, 'Plus Jakarta Sans', system-ui, sans-serif;
 }
 h1{
     font-family: Panchang;

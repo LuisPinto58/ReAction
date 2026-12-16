@@ -1,19 +1,17 @@
-// Fórmulas e constantes do documento "Cálculo de métricas" (ReAction).
+// Fórmulas e constantes das métricas da ReAction (GDD + documento "Cálculo de métricas").
+// Onde os dois documentos diferem, segue-se o GDD.
 // Funções puras: recebem dados e devolvem números. Podem ser usadas em qualquer store ou página.
 
 // ---------- Resíduos ----------
 
-// Densidade de cada tipo de resíduo (kg por litro)
+// Densidade de cada tipo de resíduo (kg por litro) — GDD, 5.3
 export const WASTE_TYPES = [
+  { id: 'recyclable', label: 'Recycled waste', density: 0.18, divertible: true }, // Recicláveis
   { id: 'general', label: 'General waste', density: 0.2, divertible: false }, // Indiferenciado
-  { id: 'paper', label: 'Paper', density: 0.12, divertible: true },
-  { id: 'plastic', label: 'Plastic', density: 0.08, divertible: true },
-  { id: 'glass', label: 'Glass', density: 0.35, divertible: true },
-  { id: 'organic', label: 'Organic', density: 0.7, divertible: true },
 ]
 
-// Capacidades dos contentores disponíveis no formulário (litros)
-export const CONTAINER_SIZES = [140, 240, 1100]
+// Volumes dos contentores no formulário "Add a bin" (litros) — Figma, ecrã Profile
+export const CONTAINER_SIZES = [60, 120, 240]
 
 const densityOf = (type) => WASTE_TYPES.find((t) => t.id === type)?.density ?? 0
 
@@ -29,17 +27,17 @@ export function kgByType(records) {
   return totals
 }
 
-/** kg_Desviados = plástico + papel + vidro + orgânicos */
+/** kg desviados do aterro = kg de recicláveis */
 export function divertedKg(kg) {
-  return kg.plastic + kg.paper + kg.glass + kg.organic
+  return kg.recyclable
 }
 
-/** kg_Totais = kg_Desviados + kg_Indiferenciado */
+/** kg totais = recicláveis + indiferenciado */
 export function totalKg(kg) {
   return divertedKg(kg) + kg.general
 }
 
-/** Taxa de desvio (%) = kg_Desviados ÷ kg_Totais × 100 */
+/** Taxa de desvio (%) = kg recicláveis ÷ kg totais × 100 */
 export function diversionRate(kg) {
   const total = totalKg(kg)
   return total ? (divertedKg(kg) / total) * 100 : 0
@@ -73,55 +71,41 @@ export function landfillStatus(occupancyPercent) {
 // kg de CO₂e por kg de resíduo indiferenciado (documento: fonte APA/EEA a confirmar)
 export const LANDFILL_CO2_FACTOR = 0.45
 
+/** Limite mensal de carbono (t CO₂e) = capacidade do aterro (kg) × 0,45 ÷ 1000 — ex.: 2 000 kg → 0.90 t */
+export function carbonLimitTonnes(landfillCapacityKg) {
+  return (landfillCapacityKg * LANDFILL_CO2_FACTOR) / 1000
+}
+
 /** Pegada carbónica (t CO₂e) = kg indiferenciado × 0,45 ÷ 1000 */
 export function carbonFootprintTonnes(generalKg) {
   return (generalKg * LANDFILL_CO2_FACTOR) / 1000
 }
 
-// kg de CO₂e evitados por kg desviado, e por artigo trocado
-export const MITIGATION_FACTORS = { plastic: 1.75, paper: 0.55, glass: 0.35, organic: 0.45 }
-export const SWAP_CO2_KG = 2.0
-
-/** Emissões mitigadas (t CO₂e) = (plástico×1,75 + papel×0,55 + vidro×0,35 + orgânicos×0,45 + trocas×2,0) ÷ 1000 */
-export function mitigatedEmissionsTonnes(kg, swappedItems = 0) {
-  const fromWaste = Object.entries(MITIGATION_FACTORS).reduce((sum, [type, f]) => sum + kg[type] * f, 0)
-  return (fromWaste + swappedItems * SWAP_CO2_KG) / 1000
-}
-
 // ---------- Orçamento ----------
-
-export const EXPENSE_CATEGORIES = [
-  'Waste management and collection', // Gestão e Recolha de Resíduos
-  'Materials and equipment', // Materiais e Equipamentos
-  'Events and campaigns', // Eventos e Campanhas
-  'Other operating costs', // Outros Gastos Operacionais
-]
 
 /** Saldo restante = Budget − Σ despesas */
 export function budgetLeft(budget, expenses) {
   return budget - expenses.reduce((sum, e) => sum + Number(e.amount), 0)
 }
 
-/** Total gasto por categoria, para a distribuição orçamental */
-export function expensesByCategory(expenses) {
-  const totals = Object.fromEntries(EXPENSE_CATEGORIES.map((c) => [c, 0]))
-  for (const e of expenses) totals[e.category] = (totals[e.category] ?? 0) + Number(e.amount)
-  return totals
+/** Estado do saldo (documento "Cálculo de métricas"): 'ok' verde enquanto houver margem, 'over' vermelho se o orçamento for excedido */
+export function budgetStatus(budget, spent) {
+  return spent > budget ? 'over' : 'ok'
 }
 
-// ---------- Comunidade (para o Hub, as Trocas e o Perfil) ----------
+// ---------- Participação (GDD, 2.1 e 7.1) — para o Perfil e o Ranking ----------
 
-/** Taxa de concretização de trocas (%) = artigos 'Trocado' ÷ total de artigos × 100 */
-export function swapCompletionRate(swappedItems, totalItems) {
-  return totalItems ? (swappedItems / totalItems) * 100 : 0
+export const MONTHLY_MISSION_GOAL = 4 // meta fixa: 4 missões por mês, uma por semana
+
+/** Taxa de participação individual (%) = missões concluídas no mês ÷ 4 × 100 (nunca passa dos 100%) */
+export function individualParticipationRate(missionsCompletedThisMonth) {
+  return Math.min(missionsCompletedThisMonth / MONTHLY_MISSION_GOAL, 1) * 100
 }
 
-/** Índice individual (pontos) = missões × 50 + registos de resíduos × 10 + trocas × 30 */
-export function individualIndex({ missions = 0, wasteLogs = 0, swaps = 0 }) {
-  return missions * 50 + wasteLogs * 10 + swaps * 30
-}
-
-/** Taxa de adesão comunitária (%) = utilizadores ativos no mês ÷ total de membros × 100 */
-export function communityAdoptionRate(activeUsers, totalMembers) {
-  return totalMembers ? (activeUsers / totalMembers) * 100 : 0
+/**
+ * Taxa de participação da start-up (%) = colaboradores únicos com ≥ 1 missão ou troca concluída no mês
+ * ÷ total de colaboradores registados na start-up até ao dia 1 × 100. Alimenta o Ranking de Participação Ativa.
+ */
+export function startupParticipationRate(activeMembers, registeredMembers) {
+  return registeredMembers ? (activeMembers / registeredMembers) * 100 : 0
 }

@@ -86,7 +86,8 @@ export const useUsersStore = defineStore('users', {
           ? 'Incorrect manager PIN. Check the 6 digits and try again.'
           : 'Incorrect hub PIN. Check the 6 digits and try again.'
       }
-      if (!startupId) errors.startupId = 'Select your startup.'
+      // O gestor não pertence a nenhuma start-up (GDD, 7.1) — só o colaborador escolhe uma
+      if (!asManager && !startupId) errors.startupId = 'Select your startup.'
 
       if (Object.keys(errors).length) return { ok: false, errors }
 
@@ -97,7 +98,7 @@ export const useUsersStore = defineStore('users', {
         password, // protótipo: guardada em texto simples no localStorage (num backend real seria cifrada)
         role: asManager ? 'admin' : 'user',
         zone: null,
-        startupId: Number(startupId),
+        startupId: asManager ? null : Number(startupId),
       }
       this.users.push(user)
       this.setCurrentUser(user)
