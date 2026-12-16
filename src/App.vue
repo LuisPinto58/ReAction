@@ -10,7 +10,5 @@
 </script>
 
 <template>
-  <HeatMapView></HeatMapView>
+  <RouterView />
 </template>
-
-<style scoped></style>
