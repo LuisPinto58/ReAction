@@ -8,6 +8,7 @@ import AppIcon from '@/components/AppIcon.vue'
 import { useHubStore } from '@/stores/hub'
 import { landfillStatus, budgetStatus, carbonLimitTonnes, MAX_FINE_EUR } from '@/data/metrics'
 import { useUsersStore } from '@/stores/users'
+import { localDate } from '@/data/dates'
 
 const router = useRouter()
 const hub = useHubStore()
@@ -123,7 +124,7 @@ function saveStartup() {
 }
 
 // ---------- Despesas ----------
-const today = () => new Date().toISOString().slice(0, 10)
+const today = () => localDate()
 const emptyExpense = () => ({ amount: '', description: '', date: today(), error: '' })
 const expenseForm = reactive(emptyExpense())
 
