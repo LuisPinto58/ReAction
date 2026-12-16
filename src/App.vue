@@ -1,9 +1,8 @@
 <script setup>
-import MissionsView from './views/MissionsView.vue';
 </script>
 
 <template>
-  <MissionsView />
+  <RouterView />
 </template>
 
 <style scoped>
