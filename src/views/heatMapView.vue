@@ -1,4 +1,5 @@
 <template>
+    <AppNavbar page="Map" />
     <main class="dashboard">
         <HeatMap
             :info="info"
@@ -34,14 +35,16 @@
 </template>
 
 <script>
-    import HeatMap from '@/components/heatMap.vue';
-    import ZoneDetail from '@/components/zoneDetail.vue';
+    import HeatMap from '@/components/HeatMap.vue';
+    import ZoneDetail from '@/components/ZoneDetail.vue';
+    import AppNavbar from '@/components/AppNavbar.vue';
 
     export default {
         name: 'heatMapView',
         components: {
             HeatMap,
-            ZoneDetail
+            ZoneDetail,
+            AppNavbar
         },
         data() {
             return {
@@ -52,13 +55,13 @@
                     },
                     selectedZone: 'D',
                     zones: [
-                        { id: 'A', name: 'Reception', occupancy: 78, x: 13, y: 55, color: 'green', recycledWaste: 116, generalWaste: 84 },
-                        { id: 'B', name: 'Cafeteria', occupancy: 82, x: 34, y: 42, color: 'green', recycledWaste: 165, generalWaste: 85 },
-                        { id: 'C', name: 'North Offices', occupancy: 58, x: 34, y: 30, color: 'yellow', recycledWaste: 108, generalWaste: 92 },
-                        { id: 'D', name: 'Labs', occupancy: 31, x: 46, y: 34, color: 'red', recycledWaste: 22, generalWaste: 154 },
-                        { id: 'E', name: 'Parking', occupancy: 44, x: 13, y: 35, color: 'yellow', recycledWaste: 94, generalWaste: 106 },
-                        { id: 'F', name: 'Garden', occupancy: 88, x: 41, y: 62, color: 'green', recycledWaste: 180, generalWaste: 70 },
-                        { id: 'G', name: 'Loading Dock', occupancy: 35, x: 21, y: 70, color: 'red', recycledWaste: 36, generalWaste: 164 }
+                        { id: 'A', name: 'Reception', occupancy: 78, x: 18.1, y: 54, color: 'green', recycledWaste: 116, generalWaste: 84 },
+                        { id: 'B', name: 'Cafeteria', occupancy: 82, x: 49, y: 34, color: 'green', recycledWaste: 165, generalWaste: 85 },
+                        { id: 'C', name: 'North Offices', occupancy: 58, x: 49, y: 17.2, color: 'yellow', recycledWaste: 108, generalWaste: 92 },
+                        { id: 'D', name: 'Labs', occupancy: 31, x: 68, y: 24, color: 'red', recycledWaste: 22, generalWaste: 154 },
+                        { id: 'E', name: 'Parking', occupancy: 44, x: 17, y: 23.3, color: 'yellow', recycledWaste: 94, generalWaste: 106 },
+                        { id: 'F', name: 'Garden', occupancy: 88, x: 60, y: 60, color: 'green', recycledWaste: 180, generalWaste: 70 },
+                        { id: 'G', name: 'Loading Dock', occupancy: 35, x: 33, y: 72, color: 'red', recycledWaste: 36, generalWaste: 164 }
                     ]
                 }
             };
@@ -74,11 +77,11 @@
 <style scoped>
     .dashboard {
         position: relative;
-        min-height: 100vh;
+        height: calc(100vh - 56px);
+        height: calc(100dvh - 56px);
         overflow: hidden;
-        background: #f5f6f3;
-        color: #141a29;
-        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: var(--color-bg-app);
+        color: var(--color-text-primary);
     }
 
     .dashboard__map {
@@ -183,20 +186,27 @@
         .dashboard {
             display: flex;
             flex-direction: column;
-            min-height: 100svh;
-            overflow-y: auto;
+            min-height: 0;
         }
 
         .dashboard__cards {
-            position: relative;
+            position: absolute;
             z-index: 3;
+            top: 12px;
+            right: 12px;
+            left: 12px;
             order: 0;
             display: grid;
             grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
             gap: 8px;
             align-items: start;
             box-sizing: border-box;
-            padding: 12px 12px 0;
+            pointer-events: none;
+        }
+
+        .summary-card,
+        .dashboard__detail {
+            pointer-events: auto;
         }
 
         .dashboard__map {
@@ -204,6 +214,7 @@
             inset: auto;
             order: 1;
             display: block;
+            flex: 1 1 78vw;
             height: 78vw;
             min-height: 0;
         }
