@@ -12,7 +12,6 @@ const defaultUsers = [
     email: 'user@example.com',
     password: 'user123',
     role: 'user',
-    zone: 'zone1',
     startupId: 1,
   },
   {
@@ -21,7 +20,6 @@ const defaultUsers = [
     email: 'admin@example.com',
     password: 'admin123',
     role: 'admin',
-    zone: 'hub',
     startupId: null,
   },
 ]
@@ -97,7 +95,6 @@ export const useUsersStore = defineStore('users', {
         email: email.trim(),
         password, // protótipo: guardada em texto simples no localStorage (num backend real seria cifrada)
         role: asManager ? 'admin' : 'user',
-        zone: null,
         startupId: asManager ? null : Number(startupId),
       }
       this.users.push(user)

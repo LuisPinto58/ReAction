@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { load, save } from './persist'
+import { localDate } from '@/data/dates'
 import {
   kgByType,
   divertedKg,
@@ -139,7 +140,7 @@ export const useHubStore = defineStore('hub', {
         quantity: Number(quantity),
         zoneId,
         userId,
-        date: new Date().toISOString().slice(0, 10),
+        date: localDate(),
       }
       this.wasteRecords.push(record)
       this.persist()
@@ -161,7 +162,7 @@ export const useHubStore = defineStore('hub', {
         id,
         description,
         amount: Number(amount),
-        date: date || new Date().toISOString().slice(0, 10),
+        date: date || localDate(),
       })
       this.persist()
     },
