@@ -1,7 +1,6 @@
 <script setup>
 // Figma: componente "Navbar" · Variant=App (navbar da aplicação). `page` define o separador ativo.
 import { computed } from 'vue'
-import { useRouter } from 'vue-router'
 import AppIcon from './AppIcon.vue'
 import { useUsersStore } from '@/stores/users'
 
@@ -9,7 +8,6 @@ const props = defineProps({
   page: { type: String, default: 'Hub' },
 })
 
-const router = useRouter()
 const users = useUsersStore()
 
 // Só os separadores com rota já criada são links; os restantes ficam prontos para quando existirem.
@@ -34,11 +32,6 @@ const initials = computed(() => {
     .map((part) => part[0].toUpperCase())
     .join('')
 })
-
-function logout() {
-  users.logout()
-  router.push({ name: 'login' })
-}
 </script>
 
 <template>
@@ -63,9 +56,15 @@ function logout() {
         <AppIcon name="bell" :size="18" :stroke-width="1.75" />
         <span class="dot" />
       </button>
-      <button type="button" class="avatar" :title="`Log out (${users.currentUser?.name})`" @click="logout">
+      <!-- O avatar abre o perfil (o Log out está no cartão do perfil, como no Figma) -->
+      <RouterLink
+        :to="{ name: 'profile' }"
+        class="avatar"
+        :class="{ current: props.page === 'Profile' }"
+        :aria-label="`Profile (${users.currentUser?.name})`"
+      >
         {{ initials }}
-      </button>
+      </RouterLink>
     </div>
   </header>
 </template>
@@ -147,6 +146,7 @@ function logout() {
 
 .avatar {
   border: 0;
+  text-decoration: none;
   background: var(--color-bg-inverse);
   font-family: var(--font-body);
   font-weight: 700;
@@ -158,5 +158,10 @@ function logout() {
   .tabs {
     display: none;
   }
+}
+
+/* No perfil, o avatar tem um anel lima (Figma: Navbar · Profile) */
+.avatar.current {
+  border: 3px solid var(--color-bg-brand);
 }
 </style>

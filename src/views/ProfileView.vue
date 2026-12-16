@@ -1,0 +1,269 @@
+<script setup>
+// Figma: frame "Profile" — página de perfil do utilizador (tarefa: Synd Ferreira).
+// Esta página tem a estrutura e o cartão do utilizador. Os outros blocos do Figma pertencem
+// a tarefas de colegas e estão marcados com <ProfileSlot> para cada um encaixar o seu componente.
+import { computed } from 'vue'
+import { useRouter } from 'vue-router'
+import AppNavbar from '@/components/AppNavbar.vue'
+import ProfileSlot from '@/components/ProfileSlot.vue'
+import { useUsersStore } from '@/stores/users'
+import { useHubStore } from '@/stores/hub'
+
+const router = useRouter()
+const users = useUsersStore()
+const hub = useHubStore()
+
+const user = computed(() => users.currentUser)
+
+const initials = computed(() =>
+  (user.value?.name ?? '')
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join(''),
+)
+
+const startup = computed(() => hub.startups.find((s) => s.id === user.value?.startupId))
+
+// TODO (Margarida · Tracking de participação / Ranking): substituir pelos valores reais das stores
+const stats = computed(() => [
+  { label: 'Start-up rank', value: null },
+  { label: 'Items swapped', value: null },
+  { label: 'Missions done', value: null },
+])
+
+function logout() {
+  users.logout()
+  router.push({ name: 'login' })
+}
+</script>
+
+<template>
+  <div class="profile-page">
+    <AppNavbar page="Profile" />
+
+    <div class="content">
+      <!-- Coluna esquerda -->
+      <aside class="left">
+        <!-- Cartão do utilizador (Synd) -->
+        <section class="card user-card">
+          <div class="identity">
+            <span class="avatar" aria-hidden="true">{{ initials }}</span>
+            <div class="identity-text">
+              <h1 class="name">{{ user?.name }}</h1>
+              <span v-if="users.isUserAdmin" class="role-badge">Hub manager</span>
+              <!-- TODO (Margarida): mostrar aqui o badge principal do utilizador (ex.: "Mission Enthusiast") -->
+              <p class="email">{{ user?.email }}</p>
+            </div>
+          </div>
+
+          <p v-if="startup" class="startup">
+            <span class="startup-dot" />
+            {{ startup.name }} · {{ startup.description }}
+          </p>
+
+          <div class="stats">
+            <div v-for="stat in stats" :key="stat.label" class="stat">
+              <p class="stat-value">{{ stat.value ?? '—' }}</p>
+              <p class="stat-label">{{ stat.label }}</p>
+            </div>
+          </div>
+
+          <button type="button" class="logout" @click="logout">Log out</button>
+        </section>
+
+        <ProfileSlot title="Individual participation" owner="Margarida" task="Tracking de participação em trocas e missões pessoais" tone="mint" />
+        <ProfileSlot title="Earned badges" owner="Margarida" task="Tracking de participação em trocas e missões pessoais" tone="dark" />
+        <ProfileSlot title="Monthly mission · Waste sorting" owner="Lara" task="Missão de triagem de lixo" tone="dark" />
+      </aside>
+
+      <!-- Coluna direita -->
+      <main class="right">
+        <ProfileSlot title="Add a bin" owner="Lara" task="Missão de triagem de lixo">
+          Use <code>hub.addWasteRecord()</code> and the formulas in <code>src/data/metrics.js</code>.
+        </ProfileSlot>
+        <ProfileSlot title="Bins logged this month" owner="Lara" task="Missão de triagem de lixo">
+          Filter <code>hub.wasteRecords</code> by <code>userId</code>.
+        </ProfileSlot>
+        <ProfileSlot title="My missions" owner="Margarida" task="Tracking de participação em trocas e missões pessoais" />
+      </main>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.profile-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 40px;
+  min-height: 100vh;
+  padding: 22px 32px 40px;
+  background: var(--color-bg-app);
+}
+
+.content {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  width: 100%;
+  max-width: 1376px;
+}
+
+.left {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 380px;
+  flex-shrink: 0;
+}
+
+.right {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.card {
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-page);
+  box-shadow: var(--shadow-card);
+}
+
+/* ---------- Cartão do utilizador ---------- */
+.user-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+}
+
+.identity {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  flex-shrink: 0;
+  border-radius: var(--radius-full);
+  background: var(--color-bg-inverse);
+  font-weight: 800;
+  font-size: 22px;
+  color: var(--color-bg-brand);
+}
+
+.identity-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.name {
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 22px;
+  color: var(--color-text-primary);
+}
+
+.role-badge {
+  padding: 4px 8px;
+  border-radius: var(--radius-full);
+  background: var(--color-bg-brand);
+  font-weight: 600;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-text-on-brand);
+}
+
+.email {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.startup {
+  display: flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 8px;
+  padding: 8px 14px 8px 12px;
+  border-radius: var(--radius-full);
+  background: var(--color-bg-surface-mint);
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--color-text-primary);
+}
+
+.startup-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-bg-inverse);
+}
+
+.stats {
+  display: flex;
+  gap: 10px;
+}
+
+.stat {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+}
+
+.stat-value {
+  font-weight: 800;
+  font-size: 26px;
+  letter-spacing: -0.6px;
+  color: var(--color-text-primary);
+}
+
+.stat-label {
+  font-weight: 500;
+  font-size: 11px;
+  color: var(--color-text-secondary);
+}
+
+.logout {
+  width: 100%;
+  padding: 12px;
+  border: 1.5px solid #f2705c;
+  border-radius: 999px;
+  background: none;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--color-text-critical);
+  cursor: pointer;
+}
+
+.logout:hover {
+  background: #fdf0ee;
+}
+
+@media (max-width: 1000px) {
+  .content {
+    flex-direction: column;
+  }
+  .left {
+    width: 100%;
+  }
+}
+</style>

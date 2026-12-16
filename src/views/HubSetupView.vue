@@ -6,7 +6,7 @@ import AppNavbar from '@/components/AppNavbar.vue'
 import FormField from '@/components/FormField.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import { useHubStore } from '@/stores/hub'
-import { EXPENSE_CATEGORIES, landfillStatus, MAX_FINE_EUR } from '@/data/metrics'
+import { landfillStatus, budgetStatus, carbonLimitTonnes, MAX_FINE_EUR } from '@/data/metrics'
 import { useUsersStore } from '@/stores/users'
 
 const router = useRouter()
@@ -44,7 +44,6 @@ function numberField(key) {
 const budgetField = numberField('monthlyBudget')
 const capacityField = numberField('landfillCapacity')
 const goalField = numberField('diversionGoal')
-const populationField = numberField('population')
 
 // ---------- "This month at a glance" (fórmulas em src/data/metrics.js) ----------
 // Usa a capacidade e o orçamento que estão a ser editados, para os indicadores reagirem logo
@@ -63,19 +62,24 @@ const budgetLeftPercent = computed(() =>
   Math.max(0, Math.min(100, (budgetLeft.value / config.monthlyBudget) * 100)),
 )
 const goalReached = computed(() => hub.diversionRate >= config.diversionGoal)
+// Verde enquanto houver margem, vermelho se o orçamento for excedido (documento "Cálculo de métricas")
+const budgetState = computed(() => budgetStatus(config.monthlyBudget, hub.totalExpenses))
 
-// Distribuição orçamental por categoria
-const distribution = computed(() =>
-  EXPENSE_CATEGORIES.map((category, i) => {
-    const amount = hub.expensesByCategory[category] ?? 0
-    return {
-      category,
-      amount,
-      percent: hub.totalExpenses ? (amount / hub.totalExpenses) * 100 : 0,
-      tone: ['dark', 'brand', 'mint', 'grey'][i],
-    }
-  }),
-)
+// Carbono: limite do mês a partir da capacidade do aterro (2 000 kg → 0.90 t)
+const carbonLimit = computed(() => carbonLimitTonnes(config.landfillCapacity))
+
+// Cor de cada indicador (número + barra), segundo o documento "Cálculo de métricas":
+// 'ok' verde · 'warning' amarelo · 'danger' vermelho
+const tones = computed(() => ({
+  // Aterro: verde < 75% · amarelo 75–99% · vermelho ≥ 100%
+  landfill: { safe: 'ok', critical: 'warning', exceeded: 'danger' }[status.value],
+  // Desvio e carbono: o documento não define estados, ficam sempre com a cor do Figma
+  diversion: 'ok',
+  carbon: 'ok',
+  // Saldo: verde enquanto houver margem · vermelho se o orçamento for excedido
+  budget: { ok: 'ok', over: 'danger' }[budgetState.value],
+}))
+
 
 // ---------- Stepper (cores fixas do Figma) ----------
 const steps = [
@@ -120,7 +124,7 @@ function saveStartup() {
 
 // ---------- Despesas ----------
 const today = () => new Date().toISOString().slice(0, 10)
-const emptyExpense = () => ({ amount: '', category: EXPENSE_CATEGORIES[0], description: '', date: today(), error: '' })
+const emptyExpense = () => ({ amount: '', description: '', date: today(), error: '' })
 const expenseForm = reactive(emptyExpense())
 
 function addExpense() {
@@ -129,16 +133,15 @@ function addExpense() {
     expenseForm.error = 'Enter an amount greater than 0.'
     return
   }
+  if (!expenseForm.description.trim()) {
+    expenseForm.error = 'Describe the expense.'
+    return
+  }
   if (!expenseForm.date) {
     expenseForm.error = 'Choose the date of the expense.'
     return
   }
-  hub.addExpense({
-    amount,
-    category: expenseForm.category,
-    description: expenseForm.description.trim(),
-    date: expenseForm.date,
-  })
+  hub.addExpense({ amount, description: expenseForm.description.trim(), date: expenseForm.date })
   Object.assign(expenseForm, emptyExpense())
 }
 
@@ -201,15 +204,15 @@ function saveAndExit() {
         <section class="card section">
           <header class="section-header">
             <h2>This month at a glance</h2>
-            <p class="muted">Your hub’s numbers. Landfill occupancy and budget are only visible to you.</p>
+            <p class="muted">Your hub’s numbers. The budget is only visible to you.</p>
           </header>
 
           <div class="kpis">
-            <article class="kpi" :class="`landfill-${status}`">
+            <article class="kpi" :class="`tone-${tones.landfill}`">
               <p class="overline">LANDFILL OCCUPANCY</p>
               <p class="kpi-value">{{ occupancy }}%</p>
               <div class="bar">
-                <div class="bar-fill dark" :style="{ width: `${Math.min(occupancy, 100)}%` }" />
+                <div class="bar-fill" :style="{ width: `${Math.min(occupancy, 100)}%` }" />
                 <div class="bar-marker risk" :style="{ left: '75%' }" />
               </div>
               <p class="muted small">
@@ -218,29 +221,29 @@ function saveAndExit() {
               <p class="status-message" role="status">{{ statusMessage }}</p>
             </article>
 
-            <article class="kpi">
+            <article class="kpi" :class="`tone-${tones.diversion}`">
               <p class="overline">DIVERSION RATE</p>
               <p class="kpi-value">{{ diversion }}%</p>
               <div class="bar goal-bar">
                 <div class="bar-track">
-                  <div class="bar-fill brand" :style="{ width: `${diversion}%` }" />
+                  <div class="bar-fill" :style="{ width: `${diversion}%` }" />
                 </div>
                 <div class="bar-marker goal" :style="{ left: `${config.diversionGoal}%` }" />
               </div>
               <p class="muted small">Monthly goal {{ config.diversionGoal }}%</p>
             </article>
 
-            <article class="kpi kpi-carbon">
+            <article class="kpi kpi-carbon" :class="`tone-${tones.carbon} carbon`">
               <p class="overline">CARBON FOOTPRINT</p>
-              <p class="kpi-value positive">{{ hub.carbonTonnes.toFixed(2) }} t</p>
-              <p class="muted small">CO₂e from landfill-bound waste</p>
+              <p class="kpi-value">{{ hub.carbonTonnes.toFixed(2) }} t</p>
+              <p class="muted small">CO₂e · limit {{ carbonLimit.toFixed(2) }} t this month</p>
             </article>
 
-            <article class="kpi">
+            <article class="kpi" :class="`tone-${tones.budget}`">
               <p class="overline">BUDGET LEFT</p>
-              <p class="kpi-value" :class="budgetLeft >= 0 ? 'positive' : 'negative'">{{ euro(budgetLeft) }}</p>
+              <p class="kpi-value">{{ euro(budgetLeft) }}</p>
               <div class="bar">
-                <div class="bar-fill brand" :style="{ width: `${budgetLeftPercent}%` }" />
+                <div class="bar-fill" :style="{ width: `${budgetLeftPercent}%` }" />
               </div>
               <p class="muted small">
                 {{ euro(hub.totalExpenses) }} spent of {{ euro(config.monthlyBudget) }} this month
@@ -281,12 +284,10 @@ function saveAndExit() {
               @focusout="editing.diversionGoal = false"
             />
             <FormField
-              v-model="populationField"
+              :model-value="users.collaboratorsCount"
               label="Total collaborators"
-              inputmode="numeric"
-              :helper="`Everyone in the hub · ${users.collaboratorsCount} registered on ReAction`"
-              @focusin="editing.population = true"
-              @focusout="editing.population = false"
+              readonly
+              helper="Automatic · updates as people join"
             />
           </div>
           <FormField
@@ -351,48 +352,19 @@ function saveAndExit() {
             <div class="amount">
               <FormField v-model="expenseForm.amount" label="Amount" inputmode="decimal" placeholder="€ 0.00" />
             </div>
-            <FormField label="Category">
-              <template #default="{ id }">
-                <select :id="id" v-model="expenseForm.category" class="select">
-                  <option v-for="category in EXPENSE_CATEGORIES" :key="category">{{ category }}</option>
-                </select>
-                <AppIcon name="chevron-down" :size="18" color="#111827" class="chevron" />
-              </template>
-            </FormField>
-            <FormField v-model="expenseForm.description" label="Describe it" placeholder="Type the expense…" />
+            <FormField v-model="expenseForm.description" label="Description" placeholder="Type the expense…" />
             <div class="date">
-              <FormField v-model="expenseForm.date" label="Date" type="date" />
+              <FormField v-model="expenseForm.date" label="Date" type="date" :max="today()" />
             </div>
             <button type="submit" class="button-dark add-expense">Add expense</button>
           </form>
           <p v-if="expenseForm.error" class="error" role="alert">{{ expenseForm.error }}</p>
-          <p class="muted small">Choose a category, describe the expense and pick the date.</p>
-
-          <div v-if="hub.totalExpenses" class="distribution">
-            <p class="strong">Budget distribution</p>
-            <div class="stack" role="img" aria-label="Spending by category">
-              <span
-                v-for="item in distribution.filter((d) => d.amount)"
-                :key="item.category"
-                class="stack-part"
-                :class="item.tone"
-                :style="{ width: `${item.percent}%` }"
-              />
-            </div>
-            <ul class="legend">
-              <li v-for="item in distribution" :key="item.category">
-                <span class="dot" :class="item.tone" />
-                <span>{{ item.category }}</span>
-                <span class="legend-value">{{ euro(item.amount) }} · {{ Math.round(item.percent) }}%</span>
-              </li>
-            </ul>
-          </div>
+          <p class="muted small">Enter the amount in €, a short description and the date.</p>
 
           <ul class="expenses">
             <li v-for="expense in hub.operationalExpenses" :key="expense.id" class="expense">
               <span class="expense-name">
                 {{ expense.description }}
-                <span class="expense-category">{{ expense.category }}</span>
               </span>
               <span class="muted small">{{ shortDate.format(new Date(expense.date)) }}</span>
               <span class="expense-amount">€ {{ Number(expense.amount).toLocaleString('en-US', { minimumFractionDigits: 2 }) }}</span>
@@ -685,36 +657,38 @@ function saveAndExit() {
   white-space: nowrap;
 }
 
-.kpi-value.positive {
-  color: var(--color-text-positive);
-}
-
-.kpi-value.negative {
-  color: var(--color-text-critical);
-}
-
+/* ---------- Cores dos indicadores (ok / warning / danger) ---------- */
 .status-message {
   font-weight: 600;
   font-size: 12px;
   line-height: 1.4;
+}
+
+.tone-ok .bar-fill {
+  background: var(--color-status-ok);
+}
+
+.tone-ok .status-message,
+.carbon.tone-ok .kpi-value {
   color: var(--color-text-positive);
 }
 
-.landfill-critical .status-message {
-  color: var(--color-status-risk);
+.tone-warning .bar-fill {
+  background: var(--color-status-warning);
 }
 
-.landfill-critical .bar-fill {
-  background: var(--color-status-risk);
+.tone-warning .kpi-value,
+.tone-warning .status-message {
+  color: #b7791f;
 }
 
-.landfill-exceeded .status-message,
-.landfill-exceeded .kpi-value {
-  color: var(--color-text-critical);
+.tone-danger .bar-fill {
+  background: var(--color-status-danger);
 }
 
-.landfill-exceeded .bar-fill {
-  background: var(--color-text-critical);
+.tone-danger .kpi-value,
+.tone-danger .status-message {
+  color: var(--color-status-danger);
 }
 
 .bar {
@@ -744,15 +718,9 @@ function saveAndExit() {
   left: 0;
   height: 8px;
   border-radius: 4px;
+  transition: width 0.3s, background 0.3s;
 }
 
-.bar-fill.dark {
-  background: var(--color-text-primary);
-}
-
-.bar-fill.brand {
-  background: var(--color-bg-brand);
-}
 
 .bar-marker {
   position: absolute;
@@ -907,75 +875,7 @@ function saveAndExit() {
   flex-shrink: 0;
 }
 
-.distribution {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
 
-.stack {
-  display: flex;
-  height: 12px;
-  overflow: hidden;
-  border-radius: var(--radius-full);
-  background: var(--color-bg-surface);
-}
-
-.stack-part {
-  height: 100%;
-}
-
-.legend {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 6px 16px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: 12px;
-}
-
-.legend li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.legend-value {
-  margin-left: auto;
-  font-weight: 600;
-}
-
-.dot {
-  width: 10px;
-  height: 10px;
-  flex-shrink: 0;
-  border-radius: 50%;
-}
-
-.dark {
-  background: var(--color-bg-inverse);
-}
-
-.brand {
-  background: var(--color-bg-brand);
-}
-
-.mint {
-  background: #9cc5ad;
-}
-
-.grey {
-  background: #c9ccc9;
-}
-
-.expense-category {
-  display: block;
-  margin-top: 2px;
-  font-weight: 400;
-  font-size: 12px;
-  color: var(--color-text-secondary);
-}
 
 .select {
   appearance: none;
