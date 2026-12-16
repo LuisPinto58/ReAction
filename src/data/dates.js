@@ -7,3 +7,12 @@ export function localDate(date = new Date()) {
   const d = String(date.getDate()).padStart(2, '0')
   return `${y}-${m}-${d}`
 }
+
+/**
+ * Converte uma data guardada como "YYYY-MM-DD" num Date à meia-noite LOCAL.
+ * (new Date('YYYY-MM-DD') lê a data como meia-noite em UTC, o que mostra o dia anterior a oeste de UTC.)
+ */
+export function parseLocalDate(value) {
+  const [y, m, d] = String(value).split('-').map(Number)
+  return new Date(y, m - 1, d)
+}

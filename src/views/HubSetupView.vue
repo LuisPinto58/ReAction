@@ -8,7 +8,7 @@ import AppIcon from '@/components/AppIcon.vue'
 import { useHubStore } from '@/stores/hub'
 import { landfillStatus, budgetStatus, carbonLimitTonnes, MAX_FINE_EUR } from '@/data/metrics'
 import { useUsersStore } from '@/stores/users'
-import { localDate } from '@/data/dates'
+import { localDate, parseLocalDate } from '@/data/dates'
 
 const router = useRouter()
 const hub = useHubStore()
@@ -367,7 +367,7 @@ function saveAndExit() {
               <span class="expense-name">
                 {{ expense.description }}
               </span>
-              <span class="muted small">{{ shortDate.format(new Date(expense.date)) }}</span>
+              <span class="muted small">{{ shortDate.format(parseLocalDate(expense.date)) }}</span>
               <span class="expense-amount">€ {{ Number(expense.amount).toLocaleString('en-US', { minimumFractionDigits: 2 }) }}</span>
             </li>
           </ul>
