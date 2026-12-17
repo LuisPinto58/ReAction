@@ -37,6 +37,12 @@ const router = createRouter({
       component: () => import('@/views/HubSetupView.vue'),
       meta: { requiresAuth: true, requiresAdmin: true },
     },
+    {
+      path: '/heat-map',
+      name: 'heat-map',
+      component: () => import('@/views/HeatMapView.vue'),
+      meta: { requiresAuth: true },
+    },
   ],
   scrollBehavior: () => ({ top: 0 }),
 })
