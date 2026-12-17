@@ -21,7 +21,7 @@ import { useHubStore } from '@/stores/hub';
 import { getHeatMapZones } from '@/data/heatMap';
 
 export default {
-    name: 'heatMap',
+    name: 'HeatMap',
     props: {
         selectedZoneId: {
             type: String,

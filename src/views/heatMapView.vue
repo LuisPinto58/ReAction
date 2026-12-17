@@ -43,7 +43,7 @@ import { useHubStore } from '@/stores/hub';
 import { getHeatMapZones } from '@/data/heatMap';
 
 export default {
-    name: 'heatMapView',
+    name: 'HeatMapView',
     components: {
         HeatMap,
         ZoneDetail,

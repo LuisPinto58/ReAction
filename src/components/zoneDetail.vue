@@ -44,7 +44,7 @@ import { getHeatMapZones } from '@/data/heatMap';
 import BrandButton from '@/components/BrandButton.vue';
 
 export default {
-    name: 'zoneDetail',
+    name: 'ZoneDetail',
     components: {
         BrandButton
     },
