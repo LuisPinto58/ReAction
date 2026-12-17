@@ -5,13 +5,17 @@ import AppIcon from './AppIcon.vue'
 defineProps({
   type: { type: String, default: 'submit' },
   disabled: { type: Boolean, default: false },
+  arrowCircle: { type: Boolean, default: false },
 })
 </script>
 
 <template>
   <button :type="type" class="brand-button" :disabled="disabled">
     <span><slot /></span>
-    <AppIcon name="arrow-right" :size="20" />
+    <span v-if="arrowCircle" class="brand-button__arrow-circle">
+      <AppIcon name="arrow-right" :size="14" color="#fff" />
+    </span>
+    <AppIcon v-else name="arrow-right" :size="20" />
   </button>
 </template>
 
@@ -40,5 +44,15 @@ defineProps({
 .brand-button:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+.brand-button__arrow-circle {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  place-items: center;
+  border-radius: 50%;
+  background: #111827;
 }
 </style>

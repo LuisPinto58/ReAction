@@ -1,15 +1,15 @@
 <template>
-    <div ref="viewport" class="heat-map" aria-label="Facility occupancy heat map. Swipe to explore the map."
+    <div ref="viewport" class="heat-map" aria-label="Facility sorting-rate heat map. Swipe to explore the map."
         tabindex="0">
         <div ref="canvas" class="heat-map__canvas">
             <img class="heat-map__image" :src="backgroundImage" alt="Map of the Hub with marked zones"
                 @load="scrollToSelectedZone">
-            <button v-for="zone in info.zones" :key="zone.id" class="zone-marker" :class="[
+            <button v-for="zone in zones" :key="zone.id" class="zone-marker" :class="[
                 `zone-marker--${zone.color}`,
-                { 'zone-marker--selected': zone.id === info.selectedZone }
-            ]" :style="{ left: `${zone.x}%`, top: `${zone.y}%` }" type="button"
-                @click="$emit('select-zone', zone.id)">
-                <span>Zone {{ zone.id }} · {{ zone.occupancy }}%</span>
+                { 'zone-marker--selected': zone.id === selectedZoneId }
+            ]" :style="{ left: `${zone.x}%`, top: `${zone.y}%` }" type="button" @click="$emit('select-zone', zone.id)">
+                <span v-if="zone.hasData">Zone {{ zone.id }} · {{ Math.round(zone.sortingRate) }}%</span>
+                <span v-else>Zone {{ zone.id }} · No data yet</span>
             </button>
         </div>
     </div>
@@ -17,26 +17,34 @@
 
 <script>
 import img from '../assets/img/Map.png';
+import { useHubStore } from '@/stores/hub';
+import { getHeatMapZones } from '@/data/heatMap';
 
 export default {
     name: 'heatMap',
     props: {
-        info: {
-            type: Object,
-            required: true
-        }
+        selectedZoneId: {
+            type: String,
+            default: null
+        },
     },
     emits: ['select-zone'],
+    computed: {
+        zones() {
+            return getHeatMapZones(this.hub.hubZones, this.hub.wasteRecords);
+        }
+    },
     data() {
         return {
-            backgroundImage: img
+            backgroundImage: img,
+            hub: useHubStore(),
         };
     },
     mounted() {
         this.$nextTick(this.scrollToSelectedZone);
     },
     watch: {
-        'info.selectedZone'() {
+        selectedZoneId() {
             this.$nextTick(this.scrollToSelectedZone);
         }
     },
@@ -44,7 +52,7 @@ export default {
         scrollToSelectedZone() {
             const viewport = this.$refs.viewport;
             const canvas = this.$refs.canvas;
-            const selectedZone = this.info.zones.find(zone => zone.id === this.info.selectedZone);
+            const selectedZone = this.zones.find(zone => zone.id === this.selectedZoneId);
 
             if (!viewport || !canvas || !selectedZone || !canvas.scrollWidth || !canvas.scrollHeight) {
                 return;
@@ -74,7 +82,7 @@ export default {
 
 .heat-map__canvas {
     position: relative;
-    width: 110%;
+    width: 100%;
     height: auto;
 }
 
@@ -139,10 +147,15 @@ export default {
     background: #fa715e;
 }
 
+.zone-marker--gray {
+    --zone-glow: rgba(156, 163, 175, 0.7);
+    background: #d1d5db;
+}
+
 @media (max-width: 700px) {
     .heat-map__canvas {
         margin-top: 30%;
-        width: 150%;
+        width: 160%;
     }
 
     .zone-marker::before {
