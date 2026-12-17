@@ -14,6 +14,7 @@ defineProps({
   readonly: { type: Boolean, default: false },
   inputmode: { type: String, default: undefined },
   maxlength: { type: [Number, String], default: undefined },
+  max: { type: [Number, String], default: undefined }, // ex.: data máxima num campo type="date"
   autocomplete: { type: String, default: undefined },
 })
 
@@ -33,6 +34,7 @@ const id = useId()
           :readonly="readonly"
           :inputmode="inputmode"
           :maxlength="maxlength"
+          :max="max"
           :autocomplete="autocomplete"
           :aria-invalid="!!error"
           :aria-describedby="error || helper ? `${id}-msg` : undefined"

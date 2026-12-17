@@ -141,6 +141,7 @@ function onSubmit() {
 }
 
 .title {
+  font-family: var(--font-body);
   font-weight: 800;
   font-size: 34px;
   letter-spacing: -1.1px;

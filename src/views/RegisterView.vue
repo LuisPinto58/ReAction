@@ -140,7 +140,9 @@ function onSubmit() {
             />
           </div>
 
+          <!-- Só os colaboradores escolhem start-up: o gestor não pertence a nenhuma (GDD, 7.1) -->
           <FormField
+            v-if="!asManager"
             label="Startup"
             :helper="pinUnlocked ? '' : 'Enter your PIN to see the startups in your hub.'"
             :error="errors.startupId"
