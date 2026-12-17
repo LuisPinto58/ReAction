@@ -8,25 +8,53 @@ import AppIcon from './AppIcon.vue'
 const storylets = useStoryletsStore()
 const card = ref(null)
 
-// Enquanto a Re está aberta, a página por trás fica bloqueada (sem scroll) até haver uma escolha
-function lockScroll(locked) {
+// Enquanto a Re está aberta, a página por trás fica bloqueada até haver uma escolha:
+// sem scroll e sem foco/cliques (inert), para quem usa rato e para quem usa teclado.
+let previousFocus = null
+
+function lockPage(locked) {
   document.documentElement.style.overflow = locked ? 'hidden' : ''
   document.body.style.overflow = locked ? 'hidden' : ''
+  const app = document.getElementById('app')
+  if (app) app.inert = locked
 }
 
-// Ao abrir, o foco vai para a primeira escolha (acessibilidade por teclado)
 watch(
   () => storylets.activeView?.id,
   async (id) => {
-    lockScroll(!!id)
-    if (!id) return
-    await nextTick()
-    card.value?.querySelector('button')?.focus()
+    if (id) {
+      // guarda onde estava o foco só quando o primeiro pop-up abre (não entre storylets em fila)
+      if (!previousFocus) previousFocus = document.activeElement
+      lockPage(true)
+      await nextTick()
+      card.value?.querySelector('button')?.focus()
+    } else {
+      lockPage(false)
+      // ao fechar, o foco volta ao sítio onde estava (se ainda existir na página)
+      if (previousFocus?.isConnected) previousFocus.focus()
+      previousFocus = null
+    }
   },
   { immediate: true },
 )
 
-onBeforeUnmount(() => lockScroll(false))
+// Tab e Shift+Tab andam só entre os botões do pop-up
+function trapFocus(event) {
+  if (event.key !== 'Tab') return
+  const buttons = [...(card.value?.querySelectorAll('button') ?? [])]
+  if (!buttons.length) return
+  const first = buttons[0]
+  const last = buttons[buttons.length - 1]
+  if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault()
+    last.focus()
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault()
+    first.focus()
+  }
+}
+
+onBeforeUnmount(() => lockPage(false))
 </script>
 
 <template>
@@ -38,6 +66,7 @@ onBeforeUnmount(() => lockScroll(false))
           class="storylet"
           role="dialog"
           aria-modal="true"
+          @keydown="trapFocus"
           :aria-labelledby="`storylet-title-${storylets.activeView.id}`"
         >
           <header class="announcement">

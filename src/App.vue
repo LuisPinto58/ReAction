@@ -22,6 +22,7 @@ watch(
   () => {
     if (route.meta.requiresAuth) storylets.checkTriggers()
   },
+  { immediate: true }, // também ao carregar a página com uma sessão já guardada
 )
 </script>
 

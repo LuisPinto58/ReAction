@@ -195,6 +195,7 @@ export const STORYLETS = {
   },
 
   // ---------- S07 · Novo mês no hub (gestor) — sem frame no Figma, segue o estilo dos outros ----------
+  // O texto não promete o reset dos dados: os getters do hub ainda não filtram pelo mês (Guia, módulo 11).
   S07: {
     id: 'S07',
     name: 'New month in the hub',
@@ -206,8 +207,8 @@ export const STORYLETS = {
     title: (ctx) => `Welcome to ${ctx.monthName}`,
     message: 'A new month has started! Do you want to review the hub settings?',
     details: {
-      title: 'This month’s data starts from zero',
-      text: 'Logged kg, rates, ranking, expenses and the Landfill Guardians badge reset. Your budget and landfill capacity stay the same.',
+      title: 'Your settings carry over',
+      text: 'Your budget, landfill capacity, diversion goal and ranking reward stay the same unless you change them.',
     },
     choices: [
       { id: 'S07_A', label: 'Review settings', primary: true, action: { type: 'navigate', to: 'hub-setup' } },
