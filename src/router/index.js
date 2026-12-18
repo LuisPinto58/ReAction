@@ -43,6 +43,18 @@ const router = createRouter({
       component: () => import('@/views/HeatMapView.vue'),
       meta: { requiresAuth: true },
     },
+    {
+      path: '/swaps',
+      name: 'swaps',
+      component: () => import('@/views/SwapsView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/swaps/inbox',
+      name: 'swaps-inbox',
+      component: () => import('@/views/SwapsInboxView.vue'),
+      meta: { requiresAuth: true },
+    },
   ],
   scrollBehavior: () => ({ top: 0 }),
 })
