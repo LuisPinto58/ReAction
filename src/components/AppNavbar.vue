@@ -14,7 +14,7 @@ const users = useUsersStore()
 const tabs = computed(() => {
   const list = [
     { label: 'Hub', to: { name: 'hub' } },
-    { label: 'Missions' },
+    { label: 'Missions', to: { name: 'missions' } },
     { label: 'Swaps' },
     { label: 'Ranking' },
     { label: 'Map', to: { name: 'heat-map' } },
