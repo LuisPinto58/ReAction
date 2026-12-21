@@ -1,5 +1,5 @@
 <script>
-// Pop-up dos storylets (frames S01–S06 no Figma). Montado uma vez no App.vue.
+// Pop-up dos storylets (montado no App.vue)
 import { mapState, mapActions } from 'pinia'
 import { useStoryletsStore } from '@/stores/storylets'
 import ReMascot from './ReMascot.vue'
@@ -10,7 +10,7 @@ export default {
   components: { ReMascot, AppIcon },
   data() {
     return {
-      previousFocus: null, // onde estava o foco antes de o pop-up abrir
+      previousFocus: null,
     }
   },
   computed: {
@@ -20,19 +20,17 @@ export default {
     },
   },
   watch: {
-    // Enquanto a Re está aberta, a página por trás fica bloqueada até haver uma escolha:
-    // sem scroll e sem foco/cliques (inert), para quem usa rato e para quem usa teclado.
+    // bloqueia a página por trás até haver uma escolha
     activeId: {
       async handler(id) {
         if (id) {
-          // guarda onde estava o foco só quando o primeiro pop-up abre (não entre storylets em fila)
           if (!this.previousFocus) this.previousFocus = document.activeElement
           this.lockPage(true)
           await this.$nextTick()
           this.$refs.card?.querySelector('button')?.focus()
         } else {
           this.lockPage(false)
-          // ao fechar, o foco volta ao sítio onde estava (se ainda existir na página)
+          // devolve o foco ao fechar
           if (this.previousFocus?.isConnected) this.previousFocus.focus()
           this.previousFocus = null
         }
@@ -53,7 +51,7 @@ export default {
       if (app) app.inert = locked
     },
 
-    // Tab e Shift+Tab andam só entre os botões do pop-up
+    // Tab fica dentro do pop-up
     trapFocus(event) {
       if (event.key !== 'Tab') return
       const buttons = [...(this.$refs.card?.querySelectorAll('button') ?? [])]
@@ -199,7 +197,6 @@ export default {
   color: var(--color-text-secondary);
 }
 
-/* Fala da Re numa coluna mais estreita, com linhas equilibradas (como no Figma) */
 .message {
   max-width: 340px;
   margin: 0 auto;

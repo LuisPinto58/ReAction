@@ -1,6 +1,5 @@
 <script>
-// Ícones Lucide (o Design System do Figma usa ícones de traço estilo Lucide).
-// Se a equipa instalar `lucide-vue-next`, este componente pode ser trocado pelos ícones da biblioteca.
+// Ícones Lucide (traços SVG)
 const PATHS = {
   'arrow-right': ['M5 12h14', 'm12 5 7 7-7 7'],
   'arrow-left': ['m12 19-7-7 7-7', 'M19 12H5'],

@@ -1,5 +1,5 @@
 <script>
-// Página temporária: destino do login/registo até o "Hub overview" (Figma) ser implementado.
+// Página temporária até o Hub overview estar feito
 import { mapState } from 'pinia'
 import AppNavbar from '@/components/AppNavbar.vue'
 import WelcomeStorylet from '@/components/WelcomeStorylet.vue'
@@ -20,7 +20,6 @@ export default {
   <div class="hub-page">
     <AppNavbar page="Hub" />
     <main class="placeholder">
-      <!-- S05 · Welcome mission (só no primeiro acesso de um colaborador) -->
       <WelcomeStorylet />
       <p class="overline">{{ hubName }}</p>
       <h1>Welcome, {{ currentUser?.name }}</h1>

@@ -1,6 +1,5 @@
 <script>
-// "Forgot your password" sem backend — não existe no Figma; segue o estilo do Login.
-// A identidade é confirmada com o PIN do papel da conta: PIN do hub (colaborador) ou PIN privado (gestor).
+// Sem backend: a identidade é confirmada com o PIN do papel da conta
 import { mapActions } from 'pinia'
 import AuthLayout from '@/components/AuthLayout.vue'
 import FormField from '@/components/FormField.vue'
@@ -25,7 +24,7 @@ export default {
     }
   },
   computed: {
-    // Se o email for de um gestor, o campo passa a pedir o PIN privado
+    // conta de gestor pede o PIN do gestor
     isManagerAccount() {
       if (!this.isValidEmail(this.form.email)) return false
       return this.findByEmail(this.form.email)?.role === 'admin'

@@ -1,5 +1,4 @@
 <script>
-// Figma: componente "Navbar" · Variant=App (navbar da aplicação). `page` define o separador ativo.
 import { mapState } from 'pinia'
 import AppIcon from './AppIcon.vue'
 import { useUsersStore } from '@/stores/users'
@@ -13,7 +12,7 @@ export default {
   computed: {
     ...mapState(useUsersStore, ['currentUser', 'isUserAdmin']),
 
-    // Só os separadores com rota já criada são links; os restantes ficam prontos para quando existirem.
+    // separadores sem rota ainda não são links
     tabs() {
       const list = [
         { label: 'Hub', to: { name: 'hub' } },
@@ -61,7 +60,6 @@ export default {
         <AppIcon name="bell" :size="18" :stroke-width="1.75" />
         <span class="dot" />
       </button>
-      <!-- O avatar abre o perfil (o Log out está no cartão do perfil, como no Figma) -->
       <RouterLink
         :to="{ name: 'profile' }"
         class="avatar"
@@ -165,7 +163,7 @@ export default {
   }
 }
 
-/* No perfil, o avatar tem um anel lima (Figma: Navbar · Profile) */
+/* anel lima na página de perfil */
 .avatar.current {
   border: 3px solid var(--color-bg-brand);
 }

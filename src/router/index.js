@@ -38,13 +38,12 @@ const router = createRouter({
       meta: { requiresAuth: true },
     },
     {
-      // Guia de programação · Rotas: página do gestor em /manage
       path: '/manage',
       name: 'manage',
       component: () => import('@/views/HubSetupView.vue'),
       meta: { requiresAuth: true, requiresAdmin: true },
     },
-    // links antigos continuam a funcionar
+    // rota antiga
     { path: '/hub-setup', redirect: { name: 'manage' } },
     {
       path: '/heat-map',

@@ -1,7 +1,5 @@
 <script>
-// Figma: componente "Form field" — Label + Input + texto de ajuda opcional.
-// Suporta estado de erro (frames "Login · Invalid email" e "Login · Incorrect hub PIN").
-let nextId = 0 // cada campo tem um id único, para ligar a label ao input
+let nextId = 0 // id único para ligar a label ao input
 
 export default {
   name: 'FormField',
@@ -15,7 +13,7 @@ export default {
     readonly: { type: Boolean, default: false },
     inputmode: { type: String, default: undefined },
     maxlength: { type: [Number, String], default: undefined },
-    max: { type: [Number, String], default: undefined }, // ex.: data máxima num campo type="date"
+    max: { type: [Number, String], default: undefined },
     autocomplete: { type: String, default: undefined },
   },
   emits: ['update:modelValue'],
@@ -24,7 +22,6 @@ export default {
     return { id: `field-${nextId}` }
   },
   computed: {
-    // v-model do componente: lê o valor do pai e avisa-o quando muda
     model: {
       get() {
         return this.modelValue

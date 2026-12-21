@@ -1,7 +1,5 @@
 <script>
-// Figma: frame "Profile" — página de perfil do utilizador (tarefa: Synd Ferreira).
-// Esta página tem a estrutura e o cartão do utilizador. Os outros blocos do Figma pertencem
-// a tarefas de colegas e estão marcados com <ProfileSlot> para cada um encaixar o seu componente.
+// Os blocos <ProfileSlot> são das tarefas dos colegas
 import { mapState, mapActions } from 'pinia'
 import AppNavbar from '@/components/AppNavbar.vue'
 import ProfileSlot from '@/components/ProfileSlot.vue'
@@ -33,7 +31,7 @@ export default {
       return this.startups.find((s) => s.id === this.user?.startupId)
     },
 
-    // TODO (Margarida · Tracking de participação / Ranking): substituir pelos valores reais das stores
+    // TODO (Margarida): valores reais
     stats() {
       return [
         { label: 'Start-up rank', value: null },
@@ -47,7 +45,7 @@ export default {
 
     logout() {
       this.signOut()
-      this.$router.push(LANDING_URL) // Guia: o Log out volta à landing page
+      this.$router.push(LANDING_URL)
     },
   },
 }
@@ -58,16 +56,14 @@ export default {
     <AppNavbar page="Profile" />
 
     <div class="content">
-      <!-- Coluna esquerda -->
       <aside class="left">
-        <!-- Cartão do utilizador (Synd) -->
         <section class="card user-card">
           <div class="identity">
             <span class="avatar" aria-hidden="true">{{ initials }}</span>
             <div class="identity-text">
               <h1 class="name">{{ user?.name }}</h1>
               <span v-if="isUserAdmin" class="role-badge">Hub manager</span>
-              <!-- TODO (Margarida): mostrar aqui o badge principal do utilizador (ex.: "Mission Enthusiast") -->
+              <!-- TODO (Margarida): badge principal -->
               <p class="email">{{ user?.email }}</p>
             </div>
           </div>
@@ -92,7 +88,6 @@ export default {
         <ProfileSlot title="Monthly mission · Waste sorting" owner="Lara" task="Missão de triagem de lixo" tone="dark" />
       </aside>
 
-      <!-- Coluna direita -->
       <main class="right">
         <ProfileSlot title="Add a bin" owner="Lara" task="Missão de triagem de lixo">
           Use <code>hub.addWasteRecord()</code> and the formulas in <code>src/data/metrics.js</code>.

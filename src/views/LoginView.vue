@@ -1,5 +1,4 @@
 <script>
-// Figma: frames "Login", "Login · Invalid email" e "Login · Incorrect password"
 import { mapState, mapActions } from 'pinia'
 import AuthLayout from '@/components/AuthLayout.vue'
 import FormField from '@/components/FormField.vue'
@@ -30,7 +29,7 @@ export default {
   methods: {
     ...mapActions(useUsersStore, ['isValidEmail', 'login']),
 
-    // Valida o email quando o utilizador sai do campo (frame "Login · Invalid email")
+    // valida ao sair do campo
     checkEmail() {
       if (this.form.email.trim() && !this.isValidEmail(this.form.email)) {
         this.errors.email = 'Enter a valid email address, such as name@company.com.'
@@ -46,7 +45,7 @@ export default {
         return
       }
 
-      // O gestor vai configurar o hub na primeira vez que entra
+      // o gestor configura o hub no 1.º acesso
       if (this.isUserAdmin && !this.setupComplete) this.$router.push({ name: 'manage' })
       else this.$router.push(this.$route.query.redirect || { name: 'hub' })
     },
