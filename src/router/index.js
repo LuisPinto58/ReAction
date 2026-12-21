@@ -38,10 +38,18 @@ const router = createRouter({
       meta: { requiresAuth: true },
     },
     {
-      path: '/hub-setup',
-      name: 'hub-setup',
+      path: '/manage',
+      name: 'manage',
       component: () => import('@/views/HubSetupView.vue'),
       meta: { requiresAuth: true, requiresAdmin: true },
+    },
+    // rota antiga
+    { path: '/hub-setup', redirect: { name: 'manage' } },
+    {
+      path: '/notifications',
+      name: 'notifications',
+      component: () => import('@/views/NotificationsView.vue'),
+      meta: { requiresAuth: true },
     },
     {
       path: '/heat-map',
@@ -61,6 +69,8 @@ const router = createRouter({
       component: () => import('@/views/SwapsInboxView.vue'),
       meta: { requiresAuth: true },
     },
+    // qualquer endereço que não exista
+    { path: '/:pathMatch(.*)*', name: 'not-found', component: () => import('@/views/NotFoundView.vue') },
   ],
   scrollBehavior: () => ({ top: 0 }),
 })

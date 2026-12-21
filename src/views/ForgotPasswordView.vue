@@ -1,52 +1,60 @@
-<script setup>
-// "Forgot your password" sem backend — não existe no Figma; segue o estilo do Login.
-// A identidade é confirmada com o PIN do papel da conta: PIN do hub (colaborador) ou PIN privado (gestor).
-import { computed, reactive } from 'vue'
-import { useRouter } from 'vue-router'
+<script>
+// Sem backend: a identidade é confirmada com o PIN do papel da conta
+import { mapActions } from 'pinia'
 import AuthLayout from '@/components/AuthLayout.vue'
 import FormField from '@/components/FormField.vue'
 import BrandButton from '@/components/BrandButton.vue'
 import { useUsersStore, MIN_PASSWORD_LENGTH } from '@/stores/users'
 import { LANDING_URL } from '@/config'
 
-const router = useRouter()
-const users = useUsersStore()
+export default {
+  name: 'ForgotPasswordView',
+  components: { AuthLayout, FormField, BrandButton },
+  data() {
+    return {
+      LANDING_URL,
+      MIN_PASSWORD_LENGTH,
+      form: { email: '', pin: '', password: '', confirmPassword: '' },
+      errors: { email: '', pin: '', password: '', confirmPassword: '' },
+      story: {
+        headline: ['A shared space.', 'A better tomorrow.'],
+        description: 'Bring your hub together and make sustainability part of every working day.',
+        promiseIcon: 'users',
+      },
+    }
+  },
+  computed: {
+    // conta de gestor pede o PIN do gestor
+    isManagerAccount() {
+      if (!this.isValidEmail(this.form.email)) return false
+      return this.findByEmail(this.form.email)?.role === 'admin'
+    },
+  },
+  methods: {
+    ...mapActions(useUsersStore, ['isValidEmail', 'findByEmail', 'resetPassword']),
 
-const form = reactive({ email: '', pin: '', password: '', confirmPassword: '' })
-const errors = reactive({ email: '', pin: '', password: '', confirmPassword: '' })
+    checkEmail() {
+      if (this.form.email.trim() && !this.isValidEmail(this.form.email)) {
+        this.errors.email = 'Enter a valid email address, such as name@company.com.'
+      }
+    },
 
-const story = {
-  headline: ['A shared space.', 'A better tomorrow.'],
-  description: 'Bring your hub together and make sustainability part of every working day.',
-  promiseIcon: 'users',
-}
+    checkConfirm() {
+      if (this.form.confirmPassword && this.form.confirmPassword !== this.form.password) {
+        this.errors.confirmPassword = 'Passwords don’t match.'
+      }
+    },
 
-// Se o email for de um gestor, o campo passa a pedir o PIN privado
-const isManagerAccount = computed(() => {
-  if (!users.isValidEmail(form.email)) return false
-  return users.findByEmail(form.email)?.role === 'admin'
-})
-
-function checkEmail() {
-  if (form.email.trim() && !users.isValidEmail(form.email)) {
-    errors.email = 'Enter a valid email address, such as name@company.com.'
-  }
-}
-
-function checkConfirm() {
-  if (form.confirmPassword && form.confirmPassword !== form.password) {
-    errors.confirmPassword = 'Passwords don’t match.'
-  }
-}
-
-function onSubmit() {
-  Object.keys(errors).forEach((k) => (errors[k] = ''))
-  const result = users.resetPassword({ ...form })
-  if (!result.ok) {
-    Object.assign(errors, result.errors)
-    return
-  }
-  router.push({ name: 'login', query: { reset: '1' } })
+    onSubmit() {
+      Object.keys(this.errors).forEach((k) => (this.errors[k] = ''))
+      const result = this.resetPassword({ ...this.form })
+      if (!result.ok) {
+        Object.assign(this.errors, result.errors)
+        return
+      }
+      this.$router.push({ name: 'login', query: { reset: '1' } })
+    },
+  },
 }
 </script>
 

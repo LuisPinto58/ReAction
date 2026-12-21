@@ -1,18 +1,11 @@
-<script setup>
-// Ícones Lucide (o Design System do Figma usa ícones de traço estilo Lucide).
-// Se a equipa instalar `lucide-vue-next`, este componente pode ser trocado pelos ícones da biblioteca.
-defineProps({
-  name: { type: String, required: true },
-  size: { type: [Number, String], default: 20 },
-  color: { type: String, default: 'currentColor' },
-  strokeWidth: { type: [Number, String], default: 2 },
-})
-
-const paths = {
+<script>
+// Ícones Lucide (traços SVG)
+const PATHS = {
   'arrow-right': ['M5 12h14', 'm12 5 7 7-7 7'],
   'arrow-left': ['m12 19-7-7 7-7', 'M19 12H5'],
   'arrow-up-right': ['M7 7h10v10', 'M7 17 17 7'],
   'chevron-down': ['m6 9 6 6 6-6'],
+  x: ['M18 6 6 18', 'm6 6 12 12'],
   sprout: [
     'M7 20h10',
     'M10 20c5.5-2.5.8-6.4 3-10',
@@ -29,6 +22,19 @@ const paths = {
     'M16 3.13a4 4 0 0 1 0 7.75',
   ],
   bell: ['M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9', 'M10.3 21a1.94 1.94 0 0 0 3.4 0'],
+}
+
+export default {
+  name: 'AppIcon',
+  props: {
+    name: { type: String, required: true },
+    size: { type: [Number, String], default: 20 },
+    color: { type: String, default: 'currentColor' },
+    strokeWidth: { type: [Number, String], default: 2 },
+  },
+  data() {
+    return { paths: PATHS }
+  },
 }
 </script>
 

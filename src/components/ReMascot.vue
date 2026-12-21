@@ -1,14 +1,20 @@
-<script setup>
-// Re, a mascote da ReAction (componente "Re" 416:777 no Figma), com medalhão opcional.
+<script>
+// Mascote Re, com medalhão opcional
 import reUrl from '@/assets/img/re.svg'
 import starUrl from '@/assets/img/star.svg'
 
-defineProps({
-  size: { type: Number, default: 84 },
-  // 'warning' (! laranja) | 'star' (estrela lima) | 'spots' (texto, ex.: "5/20") | null
-  medallion: { type: String, default: null },
-  medallionText: { type: String, default: '' },
-})
+export default {
+  name: 'ReMascot',
+  props: {
+    size: { type: Number, default: 84 },
+    // 'warning' | 'star' | 'spots' | null
+    medallion: { type: String, default: null },
+    medallionText: { type: String, default: '' },
+  },
+  data() {
+    return { reUrl, starUrl }
+  },
+}
 </script>
 
 <template>
@@ -34,7 +40,6 @@ defineProps({
   width: calc(var(--re-size) + 20px);
 }
 
-/* O SVG tem 96×96 com margem; no Figma a ilustração ocupa a caixa toda */
 .re-img {
   display: block;
   width: var(--re-size);

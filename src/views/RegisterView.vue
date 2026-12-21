@@ -1,7 +1,5 @@
-<script setup>
-// Figma: frame "Register collaborator" + componente "Registration / PIN by role"
-import { computed, reactive, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+<script>
+import { mapState, mapActions } from 'pinia'
 import AuthLayout from '@/components/AuthLayout.vue'
 import FormField from '@/components/FormField.vue'
 import BrandButton from '@/components/BrandButton.vue'
@@ -11,62 +9,76 @@ import { useUsersStore } from '@/stores/users'
 import { useHubStore } from '@/stores/hub'
 import { LANDING_URL } from '@/config'
 
-const router = useRouter()
-const users = useUsersStore()
-const hub = useHubStore()
+export default {
+  name: 'RegisterView',
+  components: { AuthLayout, FormField, BrandButton, ToggleSwitch, AppIcon },
+  data() {
+    return {
+      LANDING_URL,
+      form: { name: '', email: '', password: '', confirmPassword: '', pin: '', startupId: '' },
+      errors: { name: '', email: '', password: '', confirmPassword: '', pin: '', startupId: '' },
+      asManager: false,
+      story: {
+        headline: ['Small actions.', 'Shared impact.'],
+        description: 'Find your people. Turn everyday choices into a more sustainable workplace.',
+        promiseIcon: 'leaf',
+      },
+    }
+  },
+  computed: {
+    ...mapState(useUsersStore, ['isUserAdmin']),
+    ...mapState(useHubStore, ['startups', 'managerPin', 'collaboratorPin', 'setupComplete']),
 
-const form = reactive({ name: '', email: '', password: '', confirmPassword: '', pin: '', startupId: '' })
-const errors = reactive({ name: '', email: '', password: '', confirmPassword: '', pin: '', startupId: '' })
-const asManager = ref(false)
+    // PIN do hub (colaborador) ou PIN do gestor
+    expectedPin() {
+      return this.asManager ? this.managerPin : this.collaboratorPin
+    },
+    pinUnlocked() {
+      return this.form.pin === this.expectedPin
+    },
+    pinMismatch() {
+      if (this.form.pin.length !== 6 || this.pinUnlocked) return ''
+      return this.asManager
+        ? 'Incorrect manager PIN. Check the 6 digits and try again.'
+        : 'Incorrect hub PIN. Check the 6 digits and try again.'
+    },
+  },
+  watch: {
+    // ao mudar de papel, limpa o PIN e a start-up
+    asManager() {
+      this.form.pin = ''
+      this.form.startupId = ''
+      this.errors.pin = ''
+    },
+    pinUnlocked(ok) {
+      if (!ok) this.form.startupId = ''
+    },
+  },
+  methods: {
+    ...mapActions(useUsersStore, ['isValidEmail', 'register']),
 
-const story = {
-  headline: ['Small actions.', 'Shared impact.'],
-  description: 'Find your people. Turn everyday choices into a more sustainable workplace.',
-  promiseIcon: 'leaf',
-}
+    checkEmail() {
+      if (this.form.email.trim() && !this.isValidEmail(this.form.email)) {
+        this.errors.email = 'Enter a valid email address, such as name@company.com.'
+      }
+    },
 
-// O PIN pedido depende do papel: PIN do hub (colaborador) ou PIN privado (gestor)
-const expectedPin = computed(() => (asManager.value ? hub.managerPin : hub.collaboratorPin))
-const pinUnlocked = computed(() => form.pin === expectedPin.value)
-const pinMismatch = computed(() => {
-  if (form.pin.length !== 6 || pinUnlocked.value) return ''
-  return asManager.value
-    ? 'Incorrect manager PIN. Check the 6 digits and try again.'
-    : 'Incorrect hub PIN. Check the 6 digits and try again.'
-})
+    checkConfirm() {
+      if (this.form.confirmPassword && this.form.confirmPassword !== this.form.password) {
+        this.errors.confirmPassword = 'Passwords don’t match.'
+      }
+    },
 
-// Ao mudar de papel, o PIN e a start-up voltam ao início
-watch(asManager, () => {
-  form.pin = ''
-  form.startupId = ''
-  errors.pin = ''
-})
-watch(pinUnlocked, (ok) => {
-  if (!ok) form.startupId = ''
-})
-
-// Valida o email quando o utilizador sai do campo
-function checkEmail() {
-  if (form.email.trim() && !users.isValidEmail(form.email)) {
-    errors.email = 'Enter a valid email address, such as name@company.com.'
-  }
-}
-
-// Avisa logo se a confirmação não coincide
-function checkConfirm() {
-  if (form.confirmPassword && form.confirmPassword !== form.password) {
-    errors.confirmPassword = 'Passwords don’t match.'
-  }
-}
-
-function onSubmit() {
-  Object.keys(errors).forEach((k) => (errors[k] = ''))
-  const result = users.register({ ...form, asManager: asManager.value })
-  if (!result.ok) {
-    Object.assign(errors, result.errors)
-    return
-  }
-  router.push(users.isUserAdmin && !hub.setupComplete ? { name: 'hub-setup' } : { name: 'hub' })
+    onSubmit() {
+      Object.keys(this.errors).forEach((k) => (this.errors[k] = ''))
+      const result = this.register({ ...this.form, asManager: this.asManager })
+      if (!result.ok) {
+        Object.assign(this.errors, result.errors)
+        return
+      }
+      this.$router.push(this.isUserAdmin && !this.setupComplete ? { name: 'manage' } : { name: 'hub' })
+    },
+  },
 }
 </script>
 
@@ -140,7 +152,7 @@ function onSubmit() {
             />
           </div>
 
-          <!-- Só os colaboradores escolhem start-up: o gestor não pertence a nenhuma (GDD, 7.1) -->
+          <!-- o gestor não tem start-up -->
           <FormField
             v-if="!asManager"
             label="Startup"
@@ -157,7 +169,7 @@ function onSubmit() {
                 @change="errors.startupId = ''"
               >
                 <option value="" disabled>Select your startup</option>
-                <option v-for="startup in hub.startups" :key="startup.id" :value="startup.id">
+                <option v-for="startup in startups" :key="startup.id" :value="startup.id">
                   {{ startup.name }}
                 </option>
               </select>

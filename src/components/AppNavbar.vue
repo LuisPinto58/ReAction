@@ -1,53 +1,66 @@
 <script>
-// Figma: componente "Navbar" · Variant=App (navbar da aplicação). `page` define o separador ativo.
+import { mapState, mapActions } from 'pinia'
 import AppIcon from './AppIcon.vue'
+import NotificationsPanel from './NotificationsPanel.vue'
 import { useUsersStore } from '@/stores/users'
-
-// Só os separadores com rota já criada são links; os restantes ficam prontos para quando existirem.
-function getTabs(isAdmin) {
-  const list = [
-    { label: 'Hub', to: { name: 'hub' } },
-    { label: 'Missions', to: { name: 'missions' } },
-    { label: 'Swaps', to: { name: 'swaps' } },
-    { label: 'Ranking' },
-    { label: 'Map', to: { name: 'heat-map' } },
-  ]
-  if (isAdmin) list.push({ label: 'Manage', to: { name: 'hub-setup' } })
-  return list
-}
-
-function getInitials(name) {
-  return (name ?? '')
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0].toUpperCase())
-    .join('')
-}
+import { useNotificationsStore } from '@/stores/notifications'
 
 export default {
   name: 'AppNavbar',
-  components: {
-    AppIcon,
-  },
+  components: { AppIcon, NotificationsPanel },
   props: {
     page: { type: String, default: 'Hub' },
   },
   data() {
-    const users = useUsersStore()
-
-    return {
-      users,
-      tabs: getTabs(users.isUserAdmin),
-      initials: getInitials(users.currentUser?.name),
-    }
+    return { showNotifications: false }
   },
-  watch: {
-    'users.isUserAdmin'(isAdmin) {
-      this.tabs = getTabs(isAdmin)
+  computed: {
+    ...mapState(useUsersStore, ['currentUser', 'isUserAdmin']),
+    ...mapState(useNotificationsStore, ['unreadCount']),
+
+    // separadores sem rota ainda não são links
+    tabs() {
+      const list = [
+        { label: 'Hub', to: { name: 'hub' } },
+        { label: 'Missions', to: { name: 'missions' } },
+        { label: 'Swaps', to: { name: 'swaps' } },
+        { label: 'Ranking' },
+        { label: 'Map', to: { name: 'heat-map' } },
+      ]
+      if (this.isUserAdmin) list.push({ label: 'Manage', to: { name: 'manage' } })
+      return list
     },
-    'users.currentUser.name'(name) {
-      this.initials = getInitials(name)
+
+    initials() {
+      const name = this.currentUser?.name ?? ''
+      return name
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((part) => part[0].toUpperCase())
+        .join('')
+    },
+  },
+  mounted() {
+    this.startClock()
+    document.addEventListener('click', this.closeOnOutsideClick)
+    document.addEventListener('keydown', this.closeOnEscape)
+  },
+  beforeUnmount() {
+    document.removeEventListener('click', this.closeOnOutsideClick)
+    document.removeEventListener('keydown', this.closeOnEscape)
+  },
+  methods: {
+    ...mapActions(useNotificationsStore, ['startClock']),
+
+    toggleNotifications() {
+      this.showNotifications = !this.showNotifications
+    },
+    closeOnOutsideClick(event) {
+      if (this.showNotifications && !this.$refs.bellArea?.contains(event.target)) this.showNotifications = false
+    },
+    closeOnEscape(event) {
+      if (event.key === 'Escape') this.showNotifications = false
     },
   },
 }
@@ -71,16 +84,24 @@ export default {
     </nav>
 
     <div class="actions">
-      <button type="button" class="bell" aria-label="Notifications">
-        <AppIcon name="bell" :size="18" :stroke-width="1.75" />
-        <span class="dot" />
-      </button>
-      <!-- O avatar abre o perfil (o Log out está no cartão do perfil, como no Figma) -->
+      <div ref="bellArea" class="bell-area">
+        <button
+          type="button"
+          class="bell"
+          :aria-label="unreadCount ? `Notifications (${unreadCount} unread)` : 'Notifications'"
+          :aria-expanded="showNotifications"
+          @click="toggleNotifications"
+        >
+          <AppIcon name="bell" :size="18" :stroke-width="1.75" />
+          <span v-if="unreadCount" class="dot" />
+        </button>
+        <NotificationsPanel v-if="showNotifications" @close="showNotifications = false" />
+      </div>
       <RouterLink
         :to="{ name: 'profile' }"
         class="avatar"
         :class="{ current: page === 'Profile' }"
-        :aria-label="`Profile (${users.currentUser?.name})`"
+        :aria-label="`Profile (${currentUser?.name})`"
       >
         {{ initials }}
       </RouterLink>
@@ -101,6 +122,9 @@ export default {
   border-radius: var(--radius-full);
   background: var(--color-bg-page);
   backdrop-filter: blur(12px);
+  /* por cima da página, para o painel do sino não ficar escondido */
+  position: relative;
+  z-index: 20;
 }
 
 .logo {
@@ -133,6 +157,10 @@ export default {
 .actions {
   display: flex;
   gap: 8px;
+}
+
+.bell-area {
+  position: relative;
 }
 
 .bell,
@@ -179,7 +207,7 @@ export default {
   }
 }
 
-/* No perfil, o avatar tem um anel lima (Figma: Navbar · Profile) */
+/* anel lima na página de perfil */
 .avatar.current {
   border: 3px solid var(--color-bg-brand);
 }

@@ -1,41 +1,53 @@
-<script setup>
-// Figma: frame "Profile" — página de perfil do utilizador (tarefa: Synd Ferreira).
-// Esta página tem a estrutura e o cartão do utilizador. Os outros blocos do Figma pertencem
-// a tarefas de colegas e estão marcados com <ProfileSlot> para cada um encaixar o seu componente.
-import { computed } from 'vue'
-import { useRouter } from 'vue-router'
+<script>
+// Os blocos <ProfileSlot> são das tarefas dos colegas
+import { mapState, mapActions } from 'pinia'
 import AppNavbar from '@/components/AppNavbar.vue'
 import ProfileSlot from '@/components/ProfileSlot.vue'
 import { useUsersStore } from '@/stores/users'
 import { useHubStore } from '@/stores/hub'
+import { LANDING_URL } from '@/config'
 
-const router = useRouter()
-const users = useUsersStore()
-const hub = useHubStore()
+export default {
+  name: 'ProfileView',
+  components: { AppNavbar, ProfileSlot },
+  computed: {
+    ...mapState(useUsersStore, ['currentUser', 'isUserAdmin']),
+    ...mapState(useHubStore, ['startups']),
 
-const user = computed(() => users.currentUser)
+    user() {
+      return this.currentUser
+    },
 
-const initials = computed(() =>
-  (user.value?.name ?? '')
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0].toUpperCase())
-    .join(''),
-)
+    initials() {
+      return (this.user?.name ?? '')
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((part) => part[0].toUpperCase())
+        .join('')
+    },
 
-const startup = computed(() => hub.startups.find((s) => s.id === user.value?.startupId))
+    startup() {
+      return this.startups.find((s) => s.id === this.user?.startupId)
+    },
 
-// TODO (Margarida · Tracking de participação / Ranking): substituir pelos valores reais das stores
-const stats = computed(() => [
-  { label: 'Start-up rank', value: null },
-  { label: 'Items swapped', value: null },
-  { label: 'Missions done', value: null },
-])
+    // TODO (Margarida): valores reais
+    stats() {
+      return [
+        { label: 'Start-up rank', value: null },
+        { label: 'Items swapped', value: null },
+        { label: 'Missions done', value: null },
+      ]
+    },
+  },
+  methods: {
+    ...mapActions(useUsersStore, { signOut: 'logout' }),
 
-function logout() {
-  users.logout()
-  router.push({ name: 'login' })
+    logout() {
+      this.signOut()
+      this.$router.push(LANDING_URL)
+    },
+  },
 }
 </script>
 
@@ -44,16 +56,14 @@ function logout() {
     <AppNavbar page="Profile" />
 
     <div class="content">
-      <!-- Coluna esquerda -->
       <aside class="left">
-        <!-- Cartão do utilizador (Synd) -->
         <section class="card user-card">
           <div class="identity">
             <span class="avatar" aria-hidden="true">{{ initials }}</span>
             <div class="identity-text">
               <h1 class="name">{{ user?.name }}</h1>
-              <span v-if="users.isUserAdmin" class="role-badge">Hub manager</span>
-              <!-- TODO (Margarida): mostrar aqui o badge principal do utilizador (ex.: "Mission Enthusiast") -->
+              <span v-if="isUserAdmin" class="role-badge">Hub manager</span>
+              <!-- TODO (Margarida): badge principal -->
               <p class="email">{{ user?.email }}</p>
             </div>
           </div>
@@ -78,7 +88,6 @@ function logout() {
         <ProfileSlot title="Monthly mission · Waste sorting" owner="Lara" task="Missão de triagem de lixo" tone="dark" />
       </aside>
 
-      <!-- Coluna direita -->
       <main class="right">
         <ProfileSlot title="Add a bin" owner="Lara" task="Missão de triagem de lixo">
           Use <code>hub.addWasteRecord()</code> and the formulas in <code>src/data/metrics.js</code>.
