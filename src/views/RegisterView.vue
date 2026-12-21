@@ -1,5 +1,4 @@
 <script>
-// Figma: frame "Register collaborator" + componente "Registration / PIN by role"
 import { mapState, mapActions } from 'pinia'
 import AuthLayout from '@/components/AuthLayout.vue'
 import FormField from '@/components/FormField.vue'
@@ -30,7 +29,7 @@ export default {
     ...mapState(useUsersStore, ['isUserAdmin']),
     ...mapState(useHubStore, ['startups', 'managerPin', 'collaboratorPin', 'setupComplete']),
 
-    // O PIN pedido depende do papel: PIN do hub (colaborador) ou PIN privado (gestor)
+    // PIN do hub (colaborador) ou PIN do gestor
     expectedPin() {
       return this.asManager ? this.managerPin : this.collaboratorPin
     },
@@ -45,7 +44,7 @@ export default {
     },
   },
   watch: {
-    // Ao mudar de papel, o PIN e a start-up voltam ao início
+    // ao mudar de papel, limpa o PIN e a start-up
     asManager() {
       this.form.pin = ''
       this.form.startupId = ''
@@ -58,14 +57,12 @@ export default {
   methods: {
     ...mapActions(useUsersStore, ['isValidEmail', 'register']),
 
-    // Valida o email quando o utilizador sai do campo
     checkEmail() {
       if (this.form.email.trim() && !this.isValidEmail(this.form.email)) {
         this.errors.email = 'Enter a valid email address, such as name@company.com.'
       }
     },
 
-    // Avisa logo se a confirmação não coincide
     checkConfirm() {
       if (this.form.confirmPassword && this.form.confirmPassword !== this.form.password) {
         this.errors.confirmPassword = 'Passwords don’t match.'
@@ -155,7 +152,7 @@ export default {
             />
           </div>
 
-          <!-- Só os colaboradores escolhem start-up: o gestor não pertence a nenhuma (GDD, 7.1) -->
+          <!-- o gestor não tem start-up -->
           <FormField
             v-if="!asManager"
             label="Startup"

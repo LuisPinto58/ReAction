@@ -1,24 +1,8 @@
-// Storylets da ReAction (GDD, secções 9.2 e 10.3 — narrativa da Lara; textos e layout do Figma).
-// Cada storylet é um objeto que diz QUEM o vê, QUANDO aparece e O QUE faz cada escolha.
-// A Re apresenta a situação e o utilizador escolhe entre duas opções.
-//
-// Campos:
-//   audience   'collaborator' | 'manager' | 'all'
-//   frequency  regra de repetição (ver src/stores/storylets.js)
-//   medallion  'warning' (! laranja) | 'star' (estrela lima) | 'spots' (ex.: "5/20")
-//   layout     'dialog' (pop-up centrado) | 'banner' (cartão largo, S05)
-//   eyebrow, title, message, details  — textos; podem ser funções que recebem o contexto (ctx)
-//   choices    [{ id, label, primary, action }]
-//
-// Ações das escolhas (action):
-//   { type: 'navigate', to: 'nome-da-rota', query? }  — se a rota ainda não existir, só fecha o pop-up
-//     (Add a bin = perfil com ?zoneId=, igual ao botão do Mapa de Calor)
-//   { type: 'broadcast', storylet: 'S04_broadcast' }  — a Re leva a mensagem a todos os colaboradores
-//   { type: 'handler', name: 'joinMission' }           — chama uma função registada por outra feature
-//   { type: 'close' }
+// Storylets (GDD 10.3). Os textos podem ser funções que recebem o contexto (ctx).
+// Ações: navigate (rota) · broadcast (envia a todos os colaboradores) · handler (função de outra feature) · close
 
 export const STORYLETS = {
-  // ---------- S01 · Zona crítica (dispara no Mapa de Calor — Luís) ----------
+  // S01 · Zona crítica (Mapa)
   S01: {
     id: 'S01',
     name: 'Zone critical',
@@ -45,7 +29,7 @@ export const STORYLETS = {
     ],
   },
 
-  // ---------- S02 · Missão a precisar de equipa (dispara nas Missões) ----------
+  // S02 · Missão a precisar de equipa (Missões)
   S02: {
     id: 'S02',
     name: 'Mission needs a team',
@@ -68,7 +52,7 @@ export const STORYLETS = {
     ],
   },
 
-  // ---------- S03 · Mission Enthusiast (dispara ao concluir a 3.ª missão) ----------
+  // S03 · Mission Enthusiast (3.ª missão)
   S03: {
     id: 'S03',
     name: 'Mission Enthusiast',
@@ -86,7 +70,7 @@ export const STORYLETS = {
     ],
   },
 
-  // ---------- S04 · Meta de desvio atingida (gestor) ----------
+  // S04 · Meta de desvio atingida (gestor)
   S04: {
     id: 'S04',
     name: 'Milestone unlocked',
@@ -109,7 +93,7 @@ export const STORYLETS = {
     ],
   },
 
-  // Mensagem que os colaboradores veem quando o gestor escolhe partilhar (S04 · Opção 1)
+  // S04 partilhado com os colaboradores
   S04_broadcast: {
     id: 'S04_broadcast',
     name: 'Celebration shared',
@@ -124,7 +108,7 @@ export const STORYLETS = {
     choices: [{ id: 'S04_broadcast_A', label: 'Celebrate!', primary: true, action: { type: 'close' } }],
   },
 
-  // ---------- S05 · Boas-vindas (primeiro acesso de um colaborador) ----------
+  // S05 · Boas-vindas (1.º acesso do colaborador)
   S05: {
     id: 'S05',
     name: 'Welcome to the hub',
@@ -140,13 +124,13 @@ export const STORYLETS = {
       text: 'About 2 min · no schedule · earns the First Step badge',
     },
     choices: [
-      // TODO (Lara · Add a bin): ao registar o 1.º contentor, atribuir o badge "First Step"
+      // TODO (Lara): badge First Step no 1.º contentor
       { id: 'S05_A', label: 'Log a bin', primary: true, action: { type: 'navigate', to: 'profile' } },
       { id: 'S05_B', label: 'See this week’s missions', action: { type: 'navigate', to: 'missions' } },
     ],
   },
 
-  // ---------- S06 · Risco de coima (gestor) ----------
+  // S06 · Risco de coima (gestor)
   S06: {
     id: 'S06',
     name: 'Fine risk',
@@ -172,7 +156,7 @@ export const STORYLETS = {
     ],
   },
 
-  // Aviso que os colaboradores recebem quando o gestor pede ajuda (S06 · Opção 1)
+  // S06 enviado aos colaboradores
   S06_broadcast: {
     id: 'S06_broadcast',
     name: 'Help request',
@@ -184,7 +168,7 @@ export const STORYLETS = {
     message: (ctx) =>
       `We’re at ${ctx.occupancy}% of this month’s landfill capacity. Every bin you sort helps keep us below the limit.`,
     details: {
-      // TODO (Luís · Mapa de Calor): indicar a zona com menor taxa de triagem
+      // TODO (Luís): mostrar a zona com menor taxa de triagem
       title: 'Every sorted bin counts',
       text: 'Log the waste you sort in this month’s Sorting mission, starting with the red zones on the heat map.',
     },
@@ -194,8 +178,7 @@ export const STORYLETS = {
     ],
   },
 
-  // ---------- S07 · Novo mês no hub (gestor) — sem frame no Figma, segue o estilo dos outros ----------
-  // O texto não promete o reset dos dados: os getters do hub ainda não filtram pelo mês (Guia, módulo 11).
+  // S07 · Novo mês (gestor)
   S07: {
     id: 'S07',
     name: 'New month in the hub',
@@ -217,7 +200,6 @@ export const STORYLETS = {
   },
 }
 
-/** Resolve um texto que pode ser uma string ou uma função do contexto */
 export function resolveText(value, ctx = {}) {
   return typeof value === 'function' ? value(ctx) : value
 }

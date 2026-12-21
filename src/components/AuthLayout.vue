@@ -1,6 +1,5 @@
 <script>
-// Estrutura partilhada pelos frames "Login" e "Register collaborator":
-// navbar pública → navegação secundária → painel "Community story" + conteúdo.
+// Layout do login, registo e recuperação de password
 import SiteNavbar from './SiteNavbar.vue'
 import CommunityStory from './CommunityStory.vue'
 import AppIcon from './AppIcon.vue'

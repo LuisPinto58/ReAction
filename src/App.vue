@@ -14,7 +14,7 @@ export default {
     currentUserId() {
       return this.currentUser?.id ?? null
     },
-    // Storylets: a Re verifica os gatilhos ao mudar de página, de conta ou quando os números do hub mudam
+    // Volta a verificar os storylets quando muda a página, a conta ou os números do hub
     storyletTriggers() {
       return [this.$route.name, this.currentUserId, this.landfillOccupancy, this.diversionGoalReached]
     },
@@ -27,7 +27,7 @@ export default {
       handler() {
         if (this.$route.meta.requiresAuth) this.checkTriggers()
       },
-      immediate: true, // também ao carregar a página com uma sessão já guardada
+      immediate: true,
     },
   },
   methods: {

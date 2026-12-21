@@ -1,5 +1,5 @@
 <script>
-// Figma: componente "Navbar" · Variant=Site (navbar pública)
+// Navbar pública
 import AppIcon from './AppIcon.vue'
 import { LANDING_URL } from '@/config'
 

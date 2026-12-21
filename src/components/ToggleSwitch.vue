@@ -1,5 +1,4 @@
 <script>
-// Figma: "Login / Manager access" — interruptor Manager=Off / Manager=On
 export default {
   name: 'ToggleSwitch',
   props: {

@@ -1,5 +1,4 @@
 <script>
-// Figma: frame "Manager onboarding" — definição dos dados iniciais do hub (só para o gestor)
 import { mapState, mapActions } from 'pinia'
 import AppNavbar from '@/components/AppNavbar.vue'
 import FormField from '@/components/FormField.vue'
@@ -17,7 +16,7 @@ import {
 } from '@/data/metrics'
 import { parseLocalDate } from '@/data/dates'
 
-// ---------- Formatação (como no Figma: "€ 12,400", "2 000 kg", "70 %") ----------
+// "€ 12,400", "2 000 kg", "70 %"
 const spaced = (n) => Math.round(n).toLocaleString('en-US').replace(/,/g, ' ')
 const FORMATS = {
   monthlyBudget: (n) => `€ ${n.toLocaleString('en-US')}`,
@@ -25,7 +24,7 @@ const FORMATS = {
   diversionGoal: (n) => `${n} %`,
   population: (n) => String(n),
 }
-// A data da despesa é guardada automaticamente (dia do registo) — Guia, módulo 2
+// a data é guardada automaticamente
 const emptyExpense = () => ({ amount: '', description: '', error: '' })
 
 export default {
@@ -34,12 +33,11 @@ export default {
   data() {
     const hub = useHubStore()
     return {
-      // Cópia local para editar; só vai para a store ao carregar em "Save & exit"
+      // cópia local: só vai para a store em "Save & exit"
       config: { ...hub.hubConfig },
       zones: hub.hubZones.map((z) => ({ ...z })),
-      // Campos numéricos: mostram o valor formatado e passam ao número simples quando estão a ser editados
+      // mostra o valor formatado, exceto durante a edição
       editing: { monthlyBudget: false, landfillCapacity: false, diversionGoal: false, population: false },
-      // Stepper (cores fixas do Figma)
       steps: [
         { id: 'institution', number: '01', title: 'Institution', subtitle: 'Budget, landfill, goals, start-ups', tone: 'dark' },
         { id: 'park-layout', number: '02', title: 'Park layout', subtitle: 'Name the zones of your hub', tone: 'brand' },
@@ -89,8 +87,8 @@ export default {
       },
     },
 
-    // ---------- "This month at a glance" (fórmulas em src/data/metrics.js) ----------
-    // Usa a capacidade e o orçamento que estão a ser editados, para os indicadores reagirem logo
+    // ---------- This month at a glance ----------
+    // usa os valores em edição para reagir logo
     occupancy() {
       return Math.round((this.landfillKg / this.config.landfillCapacity) * 100)
     },
@@ -113,22 +111,19 @@ export default {
     budgetLeft() {
       return this.config.monthlyBudget - this.totalExpenses
     },
-    // A barra do saldo mostra o gasto, não o que sobra (Guia, módulo 2)
+    // a barra mostra o gasto
     budgetSpentPercent() {
       return Math.min(100, budgetSpentPercent(this.config.monthlyBudget, this.totalExpenses))
     },
     goalReached() {
       return this.diversionRate >= this.config.diversionGoal
     },
-    // Verde < 75% gasto · lima 75–99% · vermelho ≥ 100% (Guia, módulo 2)
     budgetState() {
       return budgetStatus(this.config.monthlyBudget, this.totalExpenses)
     },
-    // Carbono: limite do mês a partir da capacidade do aterro (2 000 kg → 0.90 t)
     carbonLimit() {
       return carbonLimitTonnes(this.config.landfillCapacity)
     },
-    // Desvio comparado com a meta (Guia, módulo 3)
     diversionState() {
       return diversionStatus(this.diversionRate, this.config.diversionGoal)
     },
@@ -137,17 +132,13 @@ export default {
       if (this.diversionState === 'close') return 'Almost there!'
       return ''
     },
-    // Cor de cada indicador (número + barra), segundo o Guia de programação (módulos 2 e 3):
-    // 'ok' verde · 'warning' lima (amarelo no Guia) · 'danger' vermelho
+    // ok verde · warning lima · danger vermelho
     tones() {
       const byLandfillStatus = { safe: 'ok', critical: 'warning', exceeded: 'danger' }
       return {
-        // Aterro e carbono: verde < 75% · amarelo 75–99% · vermelho ≥ 100%
         landfill: byLandfillStatus[this.status],
         carbon: byLandfillStatus[carbonStatus(this.carbonTonnes, this.carbonLimit)],
-        // Desvio: vermelho < 40% da meta · amarelo 40–89% · verde ≥ 90%
         diversion: { danger: 'danger', warning: 'warning', close: 'ok', reached: 'ok' }[this.diversionState],
-        // Saldo: verde < 75% gasto · lima 75–99% · vermelho ≥ 100%
         budget: { ok: 'ok', warning: 'warning', over: 'danger' }[this.budgetState],
       }
     },
@@ -220,7 +211,7 @@ export default {
         form.error = 'Describe the expense.'
         return
       }
-      this.addExpense({ amount, description: form.description.trim() }) // a store guarda a data de hoje
+      this.addExpense({ amount, description: form.description.trim() })
       this.expenseForm = emptyExpense()
     },
 
@@ -245,7 +236,6 @@ export default {
     </div>
 
     <div class="wrap content">
-      <!-- Coluna esquerda -->
       <aside class="side">
         <nav class="card stepper" aria-label="Onboarding steps">
           <div class="stepper-intro">
@@ -279,7 +269,6 @@ export default {
         </section>
       </aside>
 
-      <!-- Secções -->
       <main class="sections">
         <!-- This month at a glance -->
         <section class="card section">
@@ -736,9 +725,7 @@ export default {
   white-space: nowrap;
 }
 
-/* ---------- Cores dos indicadores (Figma: "Manager page" e "Manage page · Fine risk") ----------
-   ok: barra verde · warning: barra lima (número da pegada em âmbar) · danger: vermelho.
-   Os números ficam escuros e as mensagens cinzentas, exceto a pegada (número com a cor do estado). */
+/* ---------- Cores dos indicadores ---------- */
 .status-message {
   font-weight: 600;
   font-size: 12px;
@@ -766,7 +753,6 @@ export default {
   background: var(--color-status-danger);
 }
 
-/* Sem frame no Figma para o vermelho: o número e a mensagem ficam vermelhos para dar destaque */
 .tone-danger .kpi-value,
 .tone-danger .status-message {
   color: var(--color-status-danger);
@@ -801,7 +787,6 @@ export default {
   border-radius: 4px;
   transition: width 0.3s, background 0.3s;
 }
-
 
 .bar-marker {
   position: absolute;
@@ -950,8 +935,6 @@ export default {
   width: 160px;
   flex-shrink: 0;
 }
-
-
 
 .select {
   appearance: none;

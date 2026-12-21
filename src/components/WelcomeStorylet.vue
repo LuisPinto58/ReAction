@@ -1,5 +1,5 @@
 <script>
-// S05 · Welcome mission (Figma 409:2774): cartão dentro da página, só no primeiro acesso do colaborador.
+// S05 · cartão de boas-vindas
 import { mapActions } from 'pinia'
 import { STORYLETS } from '@/data/storylets'
 import { useStoryletsStore } from '@/stores/storylets'
@@ -12,7 +12,7 @@ export default {
     return { s05: STORYLETS.S05 }
   },
   computed: {
-    // TODO (Margarida · Missões): esconder também quando o colaborador já tiver concluído uma missão
+    // TODO (Margarida): esconder depois da 1.ª missão
     visible() {
       return this.canShow('S05')
     },
