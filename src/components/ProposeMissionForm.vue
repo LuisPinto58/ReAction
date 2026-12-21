@@ -35,33 +35,27 @@
         </div>
 
         <div class="row">
-          <FormField label="Max people" :error="errors.maxPeople">
-            <template #default="{ id }">
-              <select :id="id" class="select" v-model="form.maxPeople" :class="{ empty: !form.maxPeople }">
-                <option value="" disabled>e.g. 12</option>
-                <option v-for="n in maxPeopleOptions" :key="n" :value="n">{{ n }}</option>
-              </select>
-            </template>
+          <FormField input-id="propose-max-people" label="Max people" :error="errors.maxPeople">
+            <select id="propose-max-people" class="select" v-model="form.maxPeople" :class="{ empty: !form.maxPeople }">
+              <option value="" disabled>e.g. 12</option>
+              <option v-for="n in maxPeopleOptions" :key="n" :value="n">{{ n }}</option>
+            </select>
           </FormField>
 
-          <FormField label="Date & time" :error="errors.start">
-            <template #default="{ id }">
-              <select :id="id" class="select" v-model="form.start" :class="{ empty: !form.start }">
-                <option value="" disabled>Pick a slot</option>
-                <option v-for="slot in slots" :key="slot.value" :value="slot.value">{{ slot.label }}</option>
-              </select>
-            </template>
+          <FormField input-id="propose-start" label="Date & time" :error="errors.start">
+            <select id="propose-start" class="select" v-model="form.start" :class="{ empty: !form.start }">
+              <option value="" disabled>Pick a slot</option>
+              <option v-for="slot in slots" :key="slot.value" :value="slot.value">{{ slot.label }}</option>
+            </select>
           </FormField>
         </div>
 
-        <FormField label="Location" :error="errors.zoneId">
-          <template #default="{ id }">
-            <select :id="id" class="select" v-model="form.zoneId" :class="{ empty: form.zoneId === '' }">
-              <option value="" disabled>Choose a zone</option>
-              <option :value="null">Whole hub</option>
-              <option v-for="zone in hubZones" :key="zone.id" :value="zone.id">Zone {{ zone.id }} · {{ zone.name }}</option>
-            </select>
-          </template>
+        <FormField input-id="propose-zone" label="Location" :error="errors.zoneId">
+          <select id="propose-zone" class="select" v-model="form.zoneId" :class="{ empty: form.zoneId === '' }">
+            <option value="" disabled>Choose a zone</option>
+            <option :value="null">Whole hub</option>
+            <option v-for="zone in hubZones" :key="zone.id" :value="zone.id">Zone {{ zone.id }} · {{ zone.name }}</option>
+          </select>
         </FormField>
 
         <BrandButton class="submit">Submit proposal</BrandButton>

@@ -13,31 +13,25 @@
     <form class="form" novalidate @submit.prevent="submit">
       <div class="row">
         <!-- Litros escritos à mão (o "L" fica dentro do campo) -->
-        <FormField label="Bin volume" :error="errors.liters">
-          <template #default="{ id }">
-            <input :id="id" v-model="form.liters" type="number" min="1" inputmode="decimal" placeholder="e.g. 120" />
-            <span class="unit">L</span>
-          </template>
+        <FormField input-id="add-bin-liters" label="Bin volume" :error="errors.liters">
+          <input id="add-bin-liters" v-model="form.liters" type="number" min="1" inputmode="decimal" placeholder="e.g. 120" />
+          <span class="unit">L</span>
         </FormField>
 
         <!-- Só 2 tipos: o orgânico conta como indiferenciado -->
-        <FormField label="Waste type" :error="errors.type">
-          <template #default="{ id }">
-            <select :id="id" v-model="form.type" class="select" :class="{ empty: !form.type }">
-              <option value="" disabled>Choose a type</option>
-              <option v-for="type in wasteTypes" :key="type.id" :value="type.id">{{ type.label }}</option>
-            </select>
-          </template>
+        <FormField input-id="add-bin-type" label="Waste type" :error="errors.type">
+          <select id="add-bin-type" v-model="form.type" class="select" :class="{ empty: !form.type }">
+            <option value="" disabled>Choose a type</option>
+            <option v-for="type in wasteTypes" :key="type.id" :value="type.id">{{ type.label }}</option>
+          </select>
         </FormField>
 
-        <FormField label="Park zone" :error="errors.zoneId">
-          <template #default="{ id }">
-            <select :id="id" v-model="form.zoneId" class="select" :class="{ empty: !form.zoneId }">
-              <option value="" disabled>Choose a zone</option>
-              <option v-for="zone in hubZones" :key="zone.id" :value="zone.id">Zone {{ zone.id }} · {{ zone.name }}
-              </option>
-            </select>
-          </template>
+        <FormField input-id="add-bin-zone" label="Park zone" :error="errors.zoneId">
+          <select id="add-bin-zone" v-model="form.zoneId" class="select" :class="{ empty: !form.zoneId }">
+            <option value="" disabled>Choose a zone</option>
+            <option v-for="zone in hubZones" :key="zone.id" :value="zone.id">Zone {{ zone.id }} · {{ zone.name }}
+            </option>
+          </select>
         </FormField>
       </div>
 
