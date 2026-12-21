@@ -46,11 +46,19 @@ const router = createRouter({
     // rota antiga
     { path: '/hub-setup', redirect: { name: 'manage' } },
     {
+      path: '/notifications',
+      name: 'notifications',
+      component: () => import('@/views/NotificationsView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
       path: '/heat-map',
       name: 'heat-map',
       component: () => import('@/views/HeatMapView.vue'),
       meta: { requiresAuth: true },
     },
+    // qualquer endereço que não exista
+    { path: '/:pathMatch(.*)*', name: 'not-found', component: () => import('@/views/NotFoundView.vue') },
   ],
   scrollBehavior: () => ({ top: 0 }),
 })
