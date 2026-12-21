@@ -11,7 +11,12 @@
                     </p>
                 </div>
                 <div class="header-actions">
-                    <BrandButton type="button" :arrow-circle="true" class="header-action-button">
+                    <BrandButton
+                        type="button"
+                        :arrow-circle="true"
+                        class="header-action-button"
+                        @click="showAddItemModal = true"
+                    >
                         Add item
                     </BrandButton>
                     <BrandButton
@@ -123,6 +128,11 @@
                 />
             </div>
         </main>
+        <SwapsAddItem
+            v-if="showAddItemModal"
+            @close="showAddItemModal = false"
+            @publish="addItem"
+        />
     </div>
 </template>
 
@@ -131,6 +141,7 @@ import AppNavbar from '@/components/AppNavbar.vue'
 import BrandButton from '@/components/BrandButton.vue'
 import SwapCard from '@/components/SwapCard.vue'
 import SwapDetails from '@/components/SwapDetails.vue'
+import SwapsAddItem from '@/components/SwapsAddItem.vue'
 import { useExchangesStore } from '@/stores/exchanges'
 import { useHubStore } from '@/stores/hub'
 import { useUsersStore } from '@/stores/users'
@@ -141,21 +152,30 @@ export default {
         AppNavbar,
         BrandButton,
         SwapCard,
+        SwapsAddItem,
         SwapDetails,
     },
     data() {
+        //setting up initial states since reactive variables use them later
         const exchanges = useExchangesStore()
+        const users = useUsersStore()
+        const currentUserId = users.currentUser?.id
+        const initialSelectedItem = exchanges.exchangeItems.find(
+            (item) => item.status === 'available' && item.ownerId !== currentUserId
+        )
 
         return {
             exchanges,
-            users: useUsersStore(),
+            users,
             hub: useHubStore(),
-            selectedItem: exchanges.exchangeItems[0] ?? null,
+            selectedItem: initialSelectedItem ?? exchanges.exchangeItems[0] ?? null,
             statusFilter: 'all',
             categoryFilter: null,
+            showAddItemModal: false,
         }
     },
     methods: {
+        //returns a string with the owner's name and startup name, separated by a dot, or just the owner's name if no startup is found
         getOwnerLabel(ownerId) {
             const owner = this.users.users.find((user) => user.id === ownerId)
             if (!owner) return ''
@@ -163,9 +183,26 @@ export default {
             const startupName = this.hub.startups.find((startup) => startup.id === owner.startupId)?.name
             return [owner.name, startupName].filter(Boolean).join(' · ')
         },
+        //sets the selected item to the one clicked in the catalog
         selectItem(item) {
             this.selectedItem = item
         },
+        //adds a new item to the exchangeItems array in the exchanges store, and sets it as the selected item
+        addItem(itemDetails) {
+            const item = {
+                ...itemDetails,
+                id: Math.max(0, ...this.exchanges.exchangeItems.map((existingItem) => existingItem.id)) + 1,
+                ownerId: this.users.currentUser.id,
+                status: 'available',
+                createdAt: new Date().toISOString(),
+            }
+
+            this.exchanges.addExchangeItem(item)
+            this.statusFilter = 'all'
+            this.categoryFilter = null
+            this.selectedItem = item
+        },
+        //filtering methods for the catalog
         setStatusFilter(status) {
             this.statusFilter = status
             this.keepSelectionVisible()
@@ -174,6 +211,7 @@ export default {
             this.categoryFilter = this.categoryFilter === category ? null : category
             this.keepSelectionVisible()
         },
+        //returns an array of items that match the current status and category filters
         getFilteredItems() {
             return this.exchanges.exchangeItems.filter((item) => {
                 const matchesStatus = this.statusFilter === 'all' || item.status === this.statusFilter
@@ -183,6 +221,7 @@ export default {
                 return matchesStatus && matchesCategory
             })
         },
+        //ensures that the selected item is still visible after applying filters; if not, selects the first item in the filtered list
         keepSelectionVisible() {
             const filteredItems = this.getFilteredItems()
 
@@ -369,6 +408,10 @@ export default {
 }
 
 @media (max-width: 768px) {
+    .swaps-page {
+        padding-bottom: calc(96px + env(safe-area-inset-bottom));
+    }
+
     .swaps-header {
         align-items: flex-start;
         flex-direction: column;

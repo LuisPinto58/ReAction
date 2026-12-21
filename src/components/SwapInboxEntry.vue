@@ -6,12 +6,15 @@
         :aria-pressed="selected"
         @click="$emit('select', proposal)"
     >
-        <span class="request-summary">
-            <span class="request-title">{{ item.title }}</span>
-            <span class="request-description">{{ fromUserLabel }} offers {{ offeredItem.title }}</span>
-            <span v-if="proposal.meetingSpot" class="meeting-spot">
-                <span class="meeting-spot-dot" aria-hidden="true"></span>
-                {{ proposal.meetingSpot }}
+        <span class="request-content">
+            <img v-if="item.photo" class="item-photo" :src="photoDataUrl(item.photo)" alt="" />
+            <span class="request-summary">
+                <span class="request-title">{{ item.title }}</span>
+                <span class="request-description">{{ fromUserLabel }} offers {{ offeredItem.title }}</span>
+                <span v-if="proposal.meetingSpot" class="meeting-spot">
+                    <span class="meeting-spot-dot" aria-hidden="true"></span>
+                    {{ proposal.meetingSpot }}
+                </span>
             </span>
         </span>
         <span class="request-meta">
@@ -26,6 +29,7 @@
 
 <script>
 import AppIcon from '@/components/AppIcon.vue'
+import { photoDataUrl } from '@/data/photos'
 
 export default {
     name: 'SwapInboxEntry',
@@ -41,6 +45,7 @@ export default {
     },
     emits: ['select'],
     methods: {
+        photoDataUrl,
         formatDate(value) {
             return new Intl.DateTimeFormat(undefined, {
                 month: 'short',
@@ -79,8 +84,24 @@ export default {
 .request-summary {
     display: flex;
     min-width: 0;
-    flex: 1 1 0;
+    flex: 1;
     flex-direction: column;
+}
+
+.request-content {
+    display: flex;
+    min-width: 0;
+    flex: 1 1 0;
+    align-items: center;
+    gap: var(--spacing-sm);
+}
+
+.item-photo {
+    width: 48px;
+    height: 48px;
+    flex: 0 0 48px;
+    border-radius: var(--radius-sm);
+    object-fit: cover;
 }
 
 .request-title {

@@ -1,4 +1,5 @@
 <script >
+import { photoDataUrl } from '@/data/photos'
 
 export default {
     name: 'SwapCard',
@@ -8,7 +9,9 @@ export default {
         selected: { type: Boolean, default: false },
     },
     emits: ['select'],
-
+    methods: {
+        photoDataUrl,
+    },
 }
 </script>
 
@@ -23,6 +26,7 @@ export default {
         :aria-pressed="selected"
         @click="$emit('select', item)"
     >
+        <img v-if="item.photo" class="item-photo" :src="photoDataUrl(item.photo)" alt="" />
         <div class="item-tags">
             <span class="item-category">{{ item.category }}</span>
             <span class="item-status" :class="{ 'item-status-swapped': item.status === 'swapped' }">
@@ -52,6 +56,13 @@ export default {
     cursor: pointer;
     font: inherit;
     text-align: left;
+}
+
+.item-photo {
+    width: 100%;
+    aspect-ratio: 1.9 / 1;
+    border-radius: var(--radius-md);
+    object-fit: cover;
 }
 
 .swap-card:hover,

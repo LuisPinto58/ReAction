@@ -1,37 +1,56 @@
-<script setup>
+<script>
 // Figma: componente "Navbar" · Variant=App (navbar da aplicação). `page` define o separador ativo.
-import { computed } from 'vue'
 import AppIcon from './AppIcon.vue'
 import { useUsersStore } from '@/stores/users'
 
-const props = defineProps({
-  page: { type: String, default: 'Hub' },
-})
-
-const users = useUsersStore()
-
 // Só os separadores com rota já criada são links; os restantes ficam prontos para quando existirem.
-const tabs = computed(() => {
+function getTabs(isAdmin) {
   const list = [
     { label: 'Hub', to: { name: 'hub' } },
-    { label: 'Missions' },
+    { label: 'Missions', to: { name: 'missions' } },
     { label: 'Swaps', to: { name: 'swaps' } },
     { label: 'Ranking' },
     { label: 'Map', to: { name: 'heat-map' } },
   ]
-  if (users.isUserAdmin) list.push({ label: 'Manage', to: { name: 'hub-setup' } })
+  if (isAdmin) list.push({ label: 'Manage', to: { name: 'hub-setup' } })
   return list
-})
+}
 
-const initials = computed(() => {
-  const name = users.currentUser?.name ?? ''
-  return name
+function getInitials(name) {
+  return (name ?? '')
     .split(/\s+/)
     .filter(Boolean)
     .slice(0, 2)
     .map((part) => part[0].toUpperCase())
     .join('')
-})
+}
+
+export default {
+  name: 'AppNavbar',
+  components: {
+    AppIcon,
+  },
+  props: {
+    page: { type: String, default: 'Hub' },
+  },
+  data() {
+    const users = useUsersStore()
+
+    return {
+      users,
+      tabs: getTabs(users.isUserAdmin),
+      initials: getInitials(users.currentUser?.name),
+    }
+  },
+  watch: {
+    'users.isUserAdmin'(isAdmin) {
+      this.tabs = getTabs(isAdmin)
+    },
+    'users.currentUser.name'(name) {
+      this.initials = getInitials(name)
+    },
+  },
+}
 </script>
 
 <template>
@@ -45,7 +64,7 @@ const initials = computed(() => {
         :key="tab.label"
         :to="tab.to"
         class="tab"
-        :class="{ active: tab.label === props.page }"
+        :class="{ active: tab.label === page }"
       >
         {{ tab.label }}
       </component>
@@ -60,7 +79,7 @@ const initials = computed(() => {
       <RouterLink
         :to="{ name: 'profile' }"
         class="avatar"
-        :class="{ current: props.page === 'Profile' }"
+        :class="{ current: page === 'Profile' }"
         :aria-label="`Profile (${users.currentUser?.name})`"
       >
         {{ initials }}

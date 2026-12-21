@@ -49,14 +49,15 @@
                             :from-user-label="getUserLabel(proposal.fromUserId)"
                             :selected="selectedProposal?.id === proposal.id" @select="selectProposal" />
                         <p v-if="!getVisibleProposals().length" class="empty-requests">
-                            {{ exchanges.exchangeProposals.length ? 'No requests match this filter.' : 'No requests yet.' }}
+                            {{ userProposals.length ? 'No requests match this filter.' : 'No requests yet.' }}
                         </p>
                     </div>
                 </section>
 
                 <SwapInboxDetails v-if="selectedProposal" :proposal="selectedProposal"
                     :item="getItem(selectedProposal.itemId)" :offered-item="getItem(selectedProposal.offeredItemId)"
-                    :from-user-label="getUserLabel(selectedProposal.fromUserId)" />
+                    :from-user-label="getUserLabel(selectedProposal.fromUserId)"
+                    :accept-feedback="acceptFeedback" @accept="acceptProposal" />
             </div>
         </main>
     </div>
@@ -85,14 +86,41 @@ export default {
             exchanges,
             hub: useHubStore(),
             users: useUsersStore(),
-            selectedProposal: exchanges.exchangeProposals[0] ?? null,
+            selectedProposal: null,
             statusFilter: 'all',
+            acceptFeedback: { message: '', type: '' },
         }
+    },
+    computed: {
+        //returns an array of proposals where the current user is the recipient, the sender is not the current user, and both items involved in the proposal are owned by the respective users
+        userProposals() {
+            const userId = this.users.currentUser?.id
+            if (userId == null) return []
+
+            const itemsById = new Map(this.exchanges.exchangeItems.map((item) => [item.id, item]))
+
+            return this.exchanges.exchangeProposals.filter((proposal) => {
+                const item = itemsById.get(proposal.itemId)
+                const offeredItem = itemsById.get(proposal.offeredItemId)
+
+                return (
+                    proposal.toUserId === userId &&
+                    proposal.fromUserId !== userId &&
+                    item?.ownerId === userId &&
+                    offeredItem?.ownerId === proposal.fromUserId
+                )
+            })
+        },
+    },
+    created() {
+        //initialize the selected proposal to the first one in the list of user proposals, or null if there are no proposals
+        this.selectedProposal = this.userProposals[0] ?? null
     },
     methods: {
         getItem(itemId) {
             return this.exchanges.exchangeItems.find((item) => item.id === itemId)
         },
+        //returns a string with the user's name and startup name, separated by a dot, or just the user's name if no startup is found
         getUserLabel(userId) {
             const user = this.users.users.find((entry) => entry.id === userId)
             if (!user) return 'Unknown user'
@@ -101,20 +129,47 @@ export default {
             return [user.name, startupName].filter(Boolean).join(' · ')
         },
         getPendingCount() {
-            return this.exchanges.exchangeProposals.filter((proposal) => proposal.status === 'pending').length
+            return this.userProposals.filter((proposal) => proposal.status === 'pending').length
         },
+        //returns an array of proposals that match the current status filter; if the filter is 'all', returns all proposals
         getVisibleProposals() {
-            return this.exchanges.exchangeProposals.filter(
+            return this.userProposals.filter(
                 (proposal) => this.statusFilter === 'all' || proposal.status === this.statusFilter
             )
         },
+        //sets the status filter to the given value and clears any accept feedback; also ensures that the selected proposal is still visible after applying the filter
         setStatusFilter(status) {
             this.statusFilter = status
+            this.acceptFeedback = { message: '', type: '' }
             this.keepSelectionVisible()
         },
         selectProposal(proposal) {
             this.selectedProposal = proposal
+            this.acceptFeedback = { message: '', type: '' }
         },
+        //accepts a proposal by calling the exchanges store's acceptExchange method with the proposal ID,meeting spot, and meeting date/time;
+
+        acceptProposal({ proposalId, meetingSpot, meetingDateTime }) {
+            const result = this.exchanges.acceptExchange(proposalId, { meetingSpot, meetingDateTime })
+            if (!result.ok) {
+                this.acceptFeedback = { message: result.message, type: 'error' }
+                return
+            }
+        // updates the accept feedback message based on the result;
+            const previousSelectionId = this.selectedProposal?.id
+            this.acceptFeedback = {
+                message: 'Swap accepted. Both items are now marked as swapped.',
+                type: 'success',
+            }
+            // if the status filter is 'pending', ensures that the selected proposal is still visible after accepting
+            if (this.statusFilter === 'pending') {
+                this.keepSelectionVisible()
+                if (this.selectedProposal?.id !== previousSelectionId) {
+                    this.acceptFeedback = { message: '', type: '' }
+                }
+            }
+        },
+        // ensures that the selected proposal is still visible after applying filters; if not, selects the first proposal in the filtered list
         keepSelectionVisible() {
             const visibleProposals = this.getVisibleProposals()
             if (!visibleProposals.some((proposal) => proposal.id === this.selectedProposal?.id)) {
@@ -276,9 +331,16 @@ export default {
     }
 }
 
+@media (max-width: 768px) {
+    .swaps-inbox-page {
+        padding-bottom: calc(96px + env(safe-area-inset-bottom));
+    }
+}
+
 @media (max-width: 600px) {
     .swaps-inbox-page {
-        padding: 22px 16px;
+        padding-right: 16px;
+        padding-left: 16px;
     }
 
     .inbox-header {
