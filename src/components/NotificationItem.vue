@@ -34,7 +34,7 @@ export default {
     </span>
     <span class="meta">
       <span class="when">{{ when }}</span>
-      <span v-if="notification.unread" class="dot" aria-label="Unread" />
+      <span v-if="notification.unread" class="dot" role="img" aria-label="Unread" />
     </span>
   </button>
 </template>
