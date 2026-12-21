@@ -211,50 +211,6 @@ main header p { max-width: 380px; font-size: 15px; color: var(--ink-soft); }
 .journey h3 { margin-bottom: 10px; font-size: 22px; }
 .journey p { font-size: 15px; color: var(--ink-soft); }
 
-/* ---------- Join your hub ---------- */
-.join { background: var(--lime); }
-.join .wrap {
-  display: grid; grid-template-columns: 1fr minmax(0, 440px);
-  gap: clamp(32px, 5vw, 72px); align-items: center;
-}
-.join small { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
-.join h2 { margin: 14px 0 28px; }
-.join .actions { display: flex; align-items: center; flex-wrap: wrap; gap: 18px; font-size: 13px; }
-.join .btn { background: var(--ink); color: #fff; }
-.join .btn::after { background: var(--lime); color: var(--ink); }
-.join .btn:hover { background: #000; }
-.join aside { padding: 28px; border-radius: 24px; background: #fff; }
-.join h3 { margin-bottom: 8px; font-size: 22px; }
-.join ol { counter-reset: step; }
-.join li {
-  counter-increment: step;
-  display: flex; align-items: center; gap: 14px;
-  padding: 14px 0; font-size: 15px;
-}
-.join li + li { border-top: 1px solid var(--line); }
-.join li::before {
-  content: "0" counter(step);
-  display: grid; place-items: center; flex: none;
-  width: 30px; height: 30px; border-radius: 50%;
-  background: #f1f2f4; font-size: 11px; font-weight: 700;
-}
-.join li:first-child::before { background: var(--lime); }
-
-/* ---------- Already in? Log in. ---------- */
-.signin a {
-  display: flex; align-items: center; justify-content: space-between; gap: 24px;
-  padding: clamp(24px, 3vw, 36px) 0;
-  border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
-}
-.signin h2 { margin: 0; }
-.signin span {
-  display: grid; place-items: center; flex: none;
-  width: 64px; height: 44px; border-radius: 999px;
-  background: var(--lime); font-size: 18px;
-  transition: transform .2s;
-}
-.signin a:hover span { transform: rotate(-45deg); }
-
 /* ---------- Explore the project ---------- */
 .project .wrap > div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
 .project a {
@@ -347,7 +303,7 @@ footer small { display: block; margin-top: 16px; font-size: 12px; opacity: .6; }
 
   .hero p { font-size: 15px; }
   .hero .actions { gap: 18px; }
-  .story .wrap, .story .cols, .join .wrap { grid-template-columns: 1fr; }
+  .story .wrap, .story .cols { grid-template-columns: 1fr; }
   .story .cols { gap: 14px; }
   .values li { grid-template-columns: 1fr; gap: 8px; padding: 22px 0; }
 }
