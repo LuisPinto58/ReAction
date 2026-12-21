@@ -271,10 +271,6 @@ main header p { max-width: 380px; font-size: 15px; color: var(--ink-soft); }
 .team li p { font-size: 14px; color: var(--ink-soft); }
 .team .wrap > p { margin-top: 40px; font-size: 14px; color: var(--ink-soft); }
 
-/* ---------- Bring ReAction to your hub ---------- */
-.contact .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 32px; }
-.contact h2 { margin: 0; }
-
 /* ---------- Footer ---------- */
 footer { padding: clamp(40px, 6vw, 72px) 0 28px; background: var(--forest); color: #fff; }
 .wordmark {
