@@ -89,8 +89,42 @@ export function budgetLeft(budget, expenses) {
 }
 
 /** Estado do saldo (documento "Cálculo de métricas"): 'ok' verde enquanto houver margem, 'over' vermelho se o orçamento for excedido */
+// Guia de programação · módulo 2: verde < 75% gasto · lima 75–99% · vermelho ≥ 100% (orçamento excedido)
+export const BUDGET_WARNING_THRESHOLD = 75
+
+export function budgetSpentPercent(budget, spent) {
+  return budget > 0 ? (spent / budget) * 100 : 0
+}
+
 export function budgetStatus(budget, spent) {
-  return spent > budget ? 'over' : 'ok'
+  const percent = budgetSpentPercent(budget, spent)
+  if (percent >= 100) return 'over'
+  if (percent >= BUDGET_WARNING_THRESHOLD) return 'warning'
+  return 'ok'
+}
+
+// ---------- Estados da taxa de desvio (Guia, módulo 3) ----------
+// Comparada com a meta do gestor: vermelho < 40% da meta · amarelo 40–89% · verde ≥ 90% (Almost there!)
+// · meta atingida ≥ 100% (badge Landfill Guardians + storylet S04)
+export function diversionStatus(rate, goal) {
+  if (goal <= 0 || rate >= goal) return 'reached'
+  const ofGoal = (rate / goal) * 100
+  if (ofGoal >= 90) return 'close'
+  if (ofGoal >= 40) return 'warning'
+  return 'danger'
+}
+
+// ---------- Estados da pegada de carbono (Guia, módulo 3) ----------
+// O limite usa a mesma capacidade do aterro, por isso a % é igual à ocupação: mesma função de estado
+export function carbonStatus(tonnes, limitTonnes) {
+  return landfillStatus(limitTonnes > 0 ? (tonnes / limitTonnes) * 100 : 0)
+}
+
+// ---------- Mês atual (Guia, módulo 11) ----------
+// Os indicadores usam só os registos do mês atual: no dia 1 tudo volta a zero sozinho
+export function isThisMonth(isoDate, today = new Date()) {
+  const month = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`
+  return String(isoDate).slice(0, 7) === month
 }
 
 // ---------- Participação (GDD, 2.1 e 7.1) — para o Perfil e o Ranking ----------

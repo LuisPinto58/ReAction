@@ -1,7 +1,6 @@
-<script setup>
+<script>
 // Figma: frames "Login", "Login · Invalid email" e "Login · Incorrect password"
-import { reactive } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { mapState, mapActions } from 'pinia'
 import AuthLayout from '@/components/AuthLayout.vue'
 import FormField from '@/components/FormField.vue'
 import BrandButton from '@/components/BrandButton.vue'
@@ -9,39 +8,49 @@ import { useUsersStore } from '@/stores/users'
 import { useHubStore } from '@/stores/hub'
 import { LANDING_URL } from '@/config'
 
-const route = useRoute()
-const router = useRouter()
-const users = useUsersStore()
-const hub = useHubStore()
+export default {
+  name: 'LoginView',
+  components: { AuthLayout, FormField, BrandButton },
+  data() {
+    return {
+      LANDING_URL,
+      form: { email: '', password: '' },
+      errors: { email: '', password: '' },
+      story: {
+        headline: ['A shared space.', 'A better tomorrow.'],
+        description: 'Bring your hub together and make sustainability part of every working day.',
+        promiseIcon: 'users',
+      },
+    }
+  },
+  computed: {
+    ...mapState(useUsersStore, ['isUserAdmin']),
+    ...mapState(useHubStore, ['setupComplete']),
+  },
+  methods: {
+    ...mapActions(useUsersStore, ['isValidEmail', 'login']),
 
-const form = reactive({ email: '', password: '' })
-const errors = reactive({ email: '', password: '' })
+    // Valida o email quando o utilizador sai do campo (frame "Login · Invalid email")
+    checkEmail() {
+      if (this.form.email.trim() && !this.isValidEmail(this.form.email)) {
+        this.errors.email = 'Enter a valid email address, such as name@company.com.'
+      }
+    },
 
-const story = {
-  headline: ['A shared space.', 'A better tomorrow.'],
-  description: 'Bring your hub together and make sustainability part of every working day.',
-  promiseIcon: 'users',
-}
+    onSubmit() {
+      this.errors.email = this.errors.password = ''
+      const result = this.login({ email: this.form.email, password: this.form.password })
 
-// Valida o email quando o utilizador sai do campo (frame "Login · Invalid email")
-function checkEmail() {
-  if (form.email.trim() && !users.isValidEmail(form.email)) {
-    errors.email = 'Enter a valid email address, such as name@company.com.'
-  }
-}
+      if (!result.ok) {
+        this.errors[result.field] = result.message
+        return
+      }
 
-function onSubmit() {
-  errors.email = errors.password = ''
-  const result = users.login({ email: form.email, password: form.password })
-
-  if (!result.ok) {
-    errors[result.field] = result.message
-    return
-  }
-
-  // O gestor vai configurar o hub na primeira vez que entra
-  if (users.isUserAdmin && !hub.setupComplete) router.push({ name: 'hub-setup' })
-  else router.push(route.query.redirect || { name: 'hub' })
+      // O gestor vai configurar o hub na primeira vez que entra
+      if (this.isUserAdmin && !this.setupComplete) this.$router.push({ name: 'manage' })
+      else this.$router.push(this.$route.query.redirect || { name: 'hub' })
+    },
+  },
 }
 </script>
 
@@ -54,7 +63,7 @@ function onSubmit() {
         <p class="description">Enter your email and password to access your community.</p>
       </header>
 
-      <p v-if="route.query.reset === '1'" class="notice" role="status">
+      <p v-if="$route.query.reset === '1'" class="notice" role="status">
         Password updated. Log in with your new password.
       </p>
 

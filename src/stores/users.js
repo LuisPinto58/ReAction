@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { useHubStore } from './hub'
 import { load, save } from './persist'
+import { localDate } from '@/data/dates'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 export const MIN_PASSWORD_LENGTH = 8
@@ -13,6 +14,7 @@ const defaultUsers = [
     password: 'user123',
     role: 'user',
     startupId: 1,
+    joinedAt: '2026-11-01',
   },
   {
     id: 2,
@@ -21,13 +23,16 @@ const defaultUsers = [
     password: 'admin123',
     role: 'admin',
     startupId: null,
+    joinedAt: '2026-11-01',
   },
 ]
 
 export const useUsersStore = defineStore('users', {
   state: () => ({
     currentUser: load('currentUser', null),
-    users: load('users', defaultUsers),
+    // joinedAt (data de registo) conta para o denominador do ranking (Guia, módulos 1 e 8).
+    // Contas antigas guardadas sem joinedAt ficam com a data dos utilizadores de exemplo.
+    users: load('users', defaultUsers).map((u) => (u.joinedAt ? u : { ...u, joinedAt: '2026-11-01' })),
   }),
   getters: {
     getCurrentUser: (state) => state.currentUser,
@@ -96,6 +101,7 @@ export const useUsersStore = defineStore('users', {
         password, // protótipo: guardada em texto simples no localStorage (num backend real seria cifrada)
         role: asManager ? 'admin' : 'user',
         startupId: asManager ? null : Number(startupId),
+        joinedAt: localDate(),
       }
       this.users.push(user)
       this.setCurrentUser(user)
