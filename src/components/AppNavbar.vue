@@ -23,7 +23,7 @@ export default {
       const list = [
         { label: 'Hub', to: { name: 'hub' } },
         { label: 'Missions', to: { name: 'missions' } },
-        { label: 'Swaps' },
+        { label: 'Swaps', to: { name: 'swaps' } },
         { label: 'Ranking' },
         { label: 'Map', to: { name: 'heat-map' } },
       ]
