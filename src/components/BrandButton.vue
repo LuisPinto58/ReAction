@@ -1,17 +1,22 @@
-<script setup>
+<script>
 // Figma: componente "Button" · Block — CTA lima largo de formulário, com seta à direita.
 import AppIcon from './AppIcon.vue'
-
-defineProps({
-  type: { type: String, default: 'submit' },
-  disabled: { type: Boolean, default: false },
-  arrowCircle: { type: Boolean, default: false },
-})
+export default {
+  name: 'BrandButton',
+  components: { AppIcon },
+  props: {
+    type: { type: String, default: 'submit' },
+    disabled: { type: Boolean, default: false },
+    arrowCircle: { type: Boolean, default: false },
+  },   
+}
 </script>
 
 <template>
   <button :type="type" class="brand-button" :disabled="disabled">
-    <span><slot /></span>
+    <span>
+      <slot />
+    </span>
     <span v-if="arrowCircle" class="brand-button__arrow-circle">
       <AppIcon name="arrow-right" :size="14" color="#fff" />
     </span>
