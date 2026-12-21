@@ -1,16 +1,22 @@
 <script>
 import { mapState } from 'pinia'
 import AppIcon from './AppIcon.vue'
+import NotificationsPanel from './NotificationsPanel.vue'
 import { useUsersStore } from '@/stores/users'
+import { useNotificationsStore } from '@/stores/notifications'
 
 export default {
   name: 'AppNavbar',
-  components: { AppIcon },
+  components: { AppIcon, NotificationsPanel },
   props: {
     page: { type: String, default: 'Hub' },
   },
+  data() {
+    return { showNotifications: false }
+  },
   computed: {
     ...mapState(useUsersStore, ['currentUser', 'isUserAdmin']),
+    ...mapState(useNotificationsStore, ['unreadCount']),
 
     // separadores sem rota ainda não são links
     tabs() {
@@ -35,6 +41,25 @@ export default {
         .join('')
     },
   },
+  mounted() {
+    document.addEventListener('click', this.closeOnOutsideClick)
+    document.addEventListener('keydown', this.closeOnEscape)
+  },
+  beforeUnmount() {
+    document.removeEventListener('click', this.closeOnOutsideClick)
+    document.removeEventListener('keydown', this.closeOnEscape)
+  },
+  methods: {
+    toggleNotifications() {
+      this.showNotifications = !this.showNotifications
+    },
+    closeOnOutsideClick(event) {
+      if (this.showNotifications && !this.$refs.bellArea?.contains(event.target)) this.showNotifications = false
+    },
+    closeOnEscape(event) {
+      if (event.key === 'Escape') this.showNotifications = false
+    },
+  },
 }
 </script>
 
@@ -56,10 +81,19 @@ export default {
     </nav>
 
     <div class="actions">
-      <button type="button" class="bell" aria-label="Notifications">
-        <AppIcon name="bell" :size="18" :stroke-width="1.75" />
-        <span class="dot" />
-      </button>
+      <div ref="bellArea" class="bell-area">
+        <button
+          type="button"
+          class="bell"
+          :aria-label="unreadCount ? `Notifications (${unreadCount} unread)` : 'Notifications'"
+          :aria-expanded="showNotifications"
+          @click="toggleNotifications"
+        >
+          <AppIcon name="bell" :size="18" :stroke-width="1.75" />
+          <span v-if="unreadCount" class="dot" />
+        </button>
+        <NotificationsPanel v-if="showNotifications" @close="showNotifications = false" />
+      </div>
       <RouterLink
         :to="{ name: 'profile' }"
         class="avatar"
@@ -85,6 +119,9 @@ export default {
   border-radius: var(--radius-full);
   background: var(--color-bg-page);
   backdrop-filter: blur(12px);
+  /* por cima da página, para o painel do sino não ficar escondido */
+  position: relative;
+  z-index: 20;
 }
 
 .logo {
@@ -117,6 +154,10 @@ export default {
 .actions {
   display: flex;
   gap: 8px;
+}
+
+.bell-area {
+  position: relative;
 }
 
 .bell,

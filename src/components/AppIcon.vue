@@ -5,6 +5,7 @@ const PATHS = {
   'arrow-left': ['m12 19-7-7 7-7', 'M19 12H5'],
   'arrow-up-right': ['M7 7h10v10', 'M7 17 17 7'],
   'chevron-down': ['m6 9 6 6 6-6'],
+  x: ['M18 6 6 18', 'm6 6 12 12'],
   sprout: [
     'M7 20h10',
     'M10 20c5.5-2.5.8-6.4 3-10',
