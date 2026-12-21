@@ -44,6 +44,8 @@ export const useNotificationsStore = defineStore('notifications', {
     // readIds[userId] = ['zone:D:2026-12', ...]
     readIds: {},
     ...load(STORAGE_KEY, {}),
+    // hora atual, atualizada a cada minuto (para a lista mudar sozinha com o tempo)
+    clock: Date.now(),
   }),
 
   getters: {
@@ -51,7 +53,7 @@ export const useNotificationsStore = defineStore('notifications', {
     list() {
       const user = useUsersStore().currentUser
       if (!user) return []
-      const now = new Date()
+      const now = new Date(this.clock)
       const month = localDate(now).slice(0, 7)
       const hub = useHubStore()
       const missions = useMissionsStore()
@@ -139,6 +141,11 @@ export const useNotificationsStore = defineStore('notifications', {
   },
 
   actions: {
+    startClock() {
+      if (this.timer) return
+      this.timer = setInterval(() => (this.clock = Date.now()), 60000)
+    },
+
     markRead(id) {
       const userId = useUsersStore().currentUser?.id
       if (userId == null) return

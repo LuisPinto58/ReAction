@@ -1,5 +1,5 @@
 <script>
-import { mapState } from 'pinia'
+import { mapState, mapActions } from 'pinia'
 import AppIcon from './AppIcon.vue'
 import NotificationsPanel from './NotificationsPanel.vue'
 import { useUsersStore } from '@/stores/users'
@@ -42,6 +42,7 @@ export default {
     },
   },
   mounted() {
+    this.startClock()
     document.addEventListener('click', this.closeOnOutsideClick)
     document.addEventListener('keydown', this.closeOnEscape)
   },
@@ -50,6 +51,8 @@ export default {
     document.removeEventListener('keydown', this.closeOnEscape)
   },
   methods: {
+    ...mapActions(useNotificationsStore, ['startClock']),
+
     toggleNotifications() {
       this.showNotifications = !this.showNotifications
     },
