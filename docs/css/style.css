@@ -99,10 +99,10 @@ body > header .wrap {
   height: 76px;
 }
 .logo { font-family: var(--display); font-weight: 800; font-size: 18px; }
-body > header ul { display: flex; gap: 36px; }
-body > header ul a { font-weight: 600; font-size: 14px; }
+body > header ul { display: flex; gap: 32px; }
+body > header ul a { font-weight: 600; font-size: 14px; white-space: nowrap; }
 body > header ul a:hover { text-decoration: underline; text-underline-offset: 4px; }
-body > header .actions { display: flex; align-items: center; gap: 24px; font-weight: 600; font-size: 14px; }
+body > header .actions { display: flex; align-items: center; gap: 24px; font-weight: 600; font-size: 14px; white-space: nowrap; }
 body > header .actions > a:not(.btn):hover { text-decoration: underline; text-underline-offset: 4px; }
 body > header .btn { padding: 4px 4px 4px 16px; gap: 10px; font-size: 14px; }
 body > header .btn::after { width: 30px; height: 30px; }
