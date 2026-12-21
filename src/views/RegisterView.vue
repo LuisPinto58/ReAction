@@ -155,26 +155,25 @@ export default {
           <!-- o gestor não tem start-up -->
           <FormField
             v-if="!asManager"
+            input-id="register-startup"
             label="Startup"
             :helper="pinUnlocked ? '' : 'Enter your PIN to see the startups in your hub.'"
             :error="errors.startupId"
           >
-            <template #default="{ id }">
-              <select
-                :id="id"
-                v-model="form.startupId"
-                class="select"
-                :class="{ empty: !form.startupId }"
-                :disabled="!pinUnlocked"
-                @change="errors.startupId = ''"
-              >
-                <option value="" disabled>Select your startup</option>
-                <option v-for="startup in startups" :key="startup.id" :value="startup.id">
-                  {{ startup.name }}
-                </option>
-              </select>
-              <AppIcon name="chevron-down" :size="18" color="#111827" class="chevron" />
-            </template>
+            <select
+              id="register-startup"
+              v-model="form.startupId"
+              class="select"
+              :class="{ empty: !form.startupId }"
+              :disabled="!pinUnlocked"
+              @change="errors.startupId = ''"
+            >
+              <option value="" disabled>Select your startup</option>
+              <option v-for="startup in startups" :key="startup.id" :value="startup.id">
+                {{ startup.name }}
+              </option>
+            </select>
+            <AppIcon name="chevron-down" :size="18" color="#111827" class="chevron" />
           </FormField>
         </div>
 
