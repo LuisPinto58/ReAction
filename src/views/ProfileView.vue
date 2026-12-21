@@ -1,42 +1,55 @@
-<script setup>
-import { LANDING_URL } from '@/config'
+<script>
 // Figma: frame "Profile" — página de perfil do utilizador (tarefa: Synd Ferreira).
 // Esta página tem a estrutura e o cartão do utilizador. Os outros blocos do Figma pertencem
 // a tarefas de colegas e estão marcados com <ProfileSlot> para cada um encaixar o seu componente.
-import { computed } from 'vue'
-import { useRouter } from 'vue-router'
+import { mapState, mapActions } from 'pinia'
 import AppNavbar from '@/components/AppNavbar.vue'
 import ProfileSlot from '@/components/ProfileSlot.vue'
 import { useUsersStore } from '@/stores/users'
 import { useHubStore } from '@/stores/hub'
+import { LANDING_URL } from '@/config'
 
-const router = useRouter()
-const users = useUsersStore()
-const hub = useHubStore()
+export default {
+  name: 'ProfileView',
+  components: { AppNavbar, ProfileSlot },
+  computed: {
+    ...mapState(useUsersStore, ['currentUser', 'isUserAdmin']),
+    ...mapState(useHubStore, ['startups']),
 
-const user = computed(() => users.currentUser)
+    user() {
+      return this.currentUser
+    },
 
-const initials = computed(() =>
-  (user.value?.name ?? '')
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0].toUpperCase())
-    .join(''),
-)
+    initials() {
+      return (this.user?.name ?? '')
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((part) => part[0].toUpperCase())
+        .join('')
+    },
 
-const startup = computed(() => hub.startups.find((s) => s.id === user.value?.startupId))
+    startup() {
+      return this.startups.find((s) => s.id === this.user?.startupId)
+    },
 
-// TODO (Margarida · Tracking de participação / Ranking): substituir pelos valores reais das stores
-const stats = computed(() => [
-  { label: 'Start-up rank', value: null },
-  { label: 'Items swapped', value: null },
-  { label: 'Missions done', value: null },
-])
+    // TODO (Margarida · Tracking de participação / Ranking): substituir pelos valores reais das stores
+    stats() {
+      return [
+        { label: 'Start-up rank', value: null },
+        { label: 'Items swapped', value: null },
+        { label: 'Missions done', value: null },
+      ]
+    },
+  },
+  methods: {
+    ...mapActions(useUsersStore, { signOut: 'logout' }),
 
-function logout() {
-  users.logout()
-  router.push(LANDING_URL) // Guia: o Log out volta à landing page
+    logout() {
+      this.signOut()
+      this.$router.push(LANDING_URL) // Guia: o Log out volta à landing page
+    },
+  },
 }
 </script>
 
@@ -53,7 +66,7 @@ function logout() {
             <span class="avatar" aria-hidden="true">{{ initials }}</span>
             <div class="identity-text">
               <h1 class="name">{{ user?.name }}</h1>
-              <span v-if="users.isUserAdmin" class="role-badge">Hub manager</span>
+              <span v-if="isUserAdmin" class="role-badge">Hub manager</span>
               <!-- TODO (Margarida): mostrar aqui o badge principal do utilizador (ex.: "Mission Enthusiast") -->
               <p class="email">{{ user?.email }}</p>
             </div>

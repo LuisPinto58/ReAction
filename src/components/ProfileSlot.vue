@@ -1,12 +1,15 @@
-<script setup>
+<script>
 // Espaço reservado no perfil para um bloco que pertence à tarefa de outro membro da equipa.
 // Quem pegar na tarefa substitui o <ProfileSlot> pelo seu componente em ProfileView.vue.
-defineProps({
-  title: { type: String, required: true },
-  owner: { type: String, required: true },
-  task: { type: String, required: true },
-  tone: { type: String, default: 'light' }, // light | mint | dark (cor do bloco no Figma)
-})
+export default {
+  name: 'ProfileSlot',
+  props: {
+    title: { type: String, required: true },
+    owner: { type: String, required: true },
+    task: { type: String, required: true },
+    tone: { type: String, default: 'light' }, // light | mint | dark (cor do bloco no Figma)
+  },
+}
 </script>
 
 <template>

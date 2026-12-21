@@ -1,24 +1,40 @@
-<script setup>
+<script>
 // Figma: componente "Form field" — Label + Input + texto de ajuda opcional.
 // Suporta estado de erro (frames "Login · Invalid email" e "Login · Incorrect hub PIN").
-import { useId } from 'vue'
+let nextId = 0 // cada campo tem um id único, para ligar a label ao input
 
-const model = defineModel({ type: [String, Number], default: '' })
-
-defineProps({
-  label: { type: String, required: true },
-  placeholder: { type: String, default: '' },
-  type: { type: String, default: 'text' },
-  helper: { type: String, default: '' },
-  error: { type: String, default: '' },
-  readonly: { type: Boolean, default: false },
-  inputmode: { type: String, default: undefined },
-  maxlength: { type: [Number, String], default: undefined },
-  max: { type: [Number, String], default: undefined }, // ex.: data máxima num campo type="date"
-  autocomplete: { type: String, default: undefined },
-})
-
-const id = useId()
+export default {
+  name: 'FormField',
+  props: {
+    modelValue: { type: [String, Number], default: '' },
+    label: { type: String, required: true },
+    placeholder: { type: String, default: '' },
+    type: { type: String, default: 'text' },
+    helper: { type: String, default: '' },
+    error: { type: String, default: '' },
+    readonly: { type: Boolean, default: false },
+    inputmode: { type: String, default: undefined },
+    maxlength: { type: [Number, String], default: undefined },
+    max: { type: [Number, String], default: undefined }, // ex.: data máxima num campo type="date"
+    autocomplete: { type: String, default: undefined },
+  },
+  emits: ['update:modelValue'],
+  data() {
+    nextId += 1
+    return { id: `field-${nextId}` }
+  },
+  computed: {
+    // v-model do componente: lê o valor do pai e avisa-o quando muda
+    model: {
+      get() {
+        return this.modelValue
+      },
+      set(value) {
+        this.$emit('update:modelValue', value)
+      },
+    },
+  },
+}
 </script>
 
 <template>

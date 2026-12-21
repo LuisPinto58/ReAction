@@ -1,14 +1,21 @@
-<script setup>
+<script>
 // Figma: frame "Community story" (painel verde com fotografia, à esquerda do login e do registo)
 import AppIcon from './AppIcon.vue'
 import { COMMUNITY_PHOTO } from '@/config'
 
-defineProps({
-  headline: { type: Array, required: true }, // uma linha por elemento
-  description: { type: String, required: true },
-  promiseIcon: { type: String, default: 'users' },
-  promise: { type: String, default: 'One community. A collective mission.' },
-})
+export default {
+  name: 'CommunityStory',
+  components: { AppIcon },
+  props: {
+    headline: { type: Array, required: true }, // uma linha por elemento
+    description: { type: String, required: true },
+    promiseIcon: { type: String, default: 'users' },
+    promise: { type: String, default: 'One community. A collective mission.' },
+  },
+  data() {
+    return { COMMUNITY_PHOTO }
+  },
+}
 </script>
 
 <template>

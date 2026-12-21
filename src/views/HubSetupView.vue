@@ -1,155 +1,235 @@
-<script setup>
+<script>
 // Figma: frame "Manager onboarding" — definição dos dados iniciais do hub (só para o gestor)
-import { computed, reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { mapState, mapActions } from 'pinia'
 import AppNavbar from '@/components/AppNavbar.vue'
 import FormField from '@/components/FormField.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import { useHubStore } from '@/stores/hub'
-import { landfillStatus, budgetStatus, carbonLimitTonnes, MAX_FINE_EUR } from '@/data/metrics'
 import { useUsersStore } from '@/stores/users'
-import { localDate, parseLocalDate } from '@/data/dates'
-
-const router = useRouter()
-const hub = useHubStore()
-const users = useUsersStore()
+import {
+  landfillStatus,
+  budgetStatus,
+  budgetSpentPercent,
+  diversionStatus,
+  carbonStatus,
+  carbonLimitTonnes,
+  MAX_FINE_EUR,
+} from '@/data/metrics'
+import { parseLocalDate } from '@/data/dates'
 
 // ---------- Formatação (como no Figma: "€ 12,400", "2 000 kg", "70 %") ----------
-const euro = (n, decimals = 0) =>
-  `${n < 0 ? '−' : ''}€${Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}`
 const spaced = (n) => Math.round(n).toLocaleString('en-US').replace(/,/g, ' ')
-const shortDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' })
-
-const formats = {
+const FORMATS = {
   monthlyBudget: (n) => `€ ${n.toLocaleString('en-US')}`,
   landfillCapacity: (n) => `${spaced(n)} kg`,
   diversionGoal: (n) => `${n} %`,
   population: (n) => String(n),
 }
+// A data da despesa é guardada automaticamente (dia do registo) — Guia, módulo 2
+const emptyExpense = () => ({ amount: '', description: '', error: '' })
 
-// Cópia local para editar; só vai para a store ao carregar em "Save & exit"
-const config = reactive({ ...hub.hubConfig })
-const zones = reactive(hub.hubZones.map((z) => ({ ...z })))
+export default {
+  name: 'HubSetupView',
+  components: { AppNavbar, FormField, AppIcon },
+  data() {
+    const hub = useHubStore()
+    return {
+      // Cópia local para editar; só vai para a store ao carregar em "Save & exit"
+      config: { ...hub.hubConfig },
+      zones: hub.hubZones.map((z) => ({ ...z })),
+      // Campos numéricos: mostram o valor formatado e passam ao número simples quando estão a ser editados
+      editing: { monthlyBudget: false, landfillCapacity: false, diversionGoal: false, population: false },
+      // Stepper (cores fixas do Figma)
+      steps: [
+        { id: 'institution', number: '01', title: 'Institution', subtitle: 'Budget, landfill, goals, start-ups', tone: 'dark' },
+        { id: 'park-layout', number: '02', title: 'Park layout', subtitle: 'Name the zones of your hub', tone: 'brand' },
+        { id: 'expenses', number: '03', title: 'Expenses', subtitle: 'Log what the hub spends', tone: 'light' },
+      ],
+      showAllStartups: false,
+      startupForm: { open: false, editingId: null, name: '', description: '', error: '' },
+      expenseForm: emptyExpense(),
+      shortDate: new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' }),
+    }
+  },
+  computed: {
+    ...mapState(useHubStore, [
+      'badges',
+      'startups',
+      'monthExpenses',
+      'landfillKg',
+      'carbonTonnes',
+      'totalExpenses',
+      'diversionRate',
+    ]),
+    ...mapState(useHubStore, { hubName: 'name' }),
+    ...mapState(useUsersStore, ['collaboratorsCount']),
 
-// Campos numéricos: mostram o valor formatado e passam ao número simples quando estão a ser editados
-const editing = reactive({ monthlyBudget: false, landfillCapacity: false, diversionGoal: false, population: false })
-function numberField(key) {
-  return computed({
-    get: () => (editing[key] ? String(config[key]) : formats[key](config[key])),
-    set: (value) => {
-      const n = Number(String(value).replace(/[^\d.]/g, ''))
-      if (!Number.isNaN(n)) config[key] = n
+    budgetField: {
+      get() {
+        return this.fieldText('monthlyBudget')
+      },
+      set(value) {
+        this.setField('monthlyBudget', value)
+      },
     },
-  })
-}
-const budgetField = numberField('monthlyBudget')
-const capacityField = numberField('landfillCapacity')
-const goalField = numberField('diversionGoal')
+    capacityField: {
+      get() {
+        return this.fieldText('landfillCapacity')
+      },
+      set(value) {
+        this.setField('landfillCapacity', value)
+      },
+    },
+    goalField: {
+      get() {
+        return this.fieldText('diversionGoal')
+      },
+      set(value) {
+        this.setField('diversionGoal', value)
+      },
+    },
 
-// ---------- "This month at a glance" (fórmulas em src/data/metrics.js) ----------
-// Usa a capacidade e o orçamento que estão a ser editados, para os indicadores reagirem logo
-const occupancy = computed(() => Math.round((hub.landfillKg / config.landfillCapacity) * 100))
-const marginKg = computed(() => config.landfillCapacity - hub.landfillKg)
-const status = computed(() => landfillStatus(occupancy.value))
-const statusMessage = computed(() => {
-  if (status.value === 'exceeded')
-    return `Limit exceeded! Risk of a municipal fine of up to ${euro(MAX_FINE_EUR)} and higher waste fees.`
-  if (status.value === 'critical') return `Critical margin: ${occupancy.value}% used. Only ${spaced(marginKg.value)} kg left!`
-  return 'Safe operation.'
-})
-const diversion = computed(() => Math.round(hub.diversionRate))
-const budgetLeft = computed(() => config.monthlyBudget - hub.totalExpenses)
-const budgetLeftPercent = computed(() =>
-  Math.max(0, Math.min(100, (budgetLeft.value / config.monthlyBudget) * 100)),
-)
-const goalReached = computed(() => hub.diversionRate >= config.diversionGoal)
-// Verde enquanto houver margem, vermelho se o orçamento for excedido (documento "Cálculo de métricas")
-const budgetState = computed(() => budgetStatus(config.monthlyBudget, hub.totalExpenses))
+    // ---------- "This month at a glance" (fórmulas em src/data/metrics.js) ----------
+    // Usa a capacidade e o orçamento que estão a ser editados, para os indicadores reagirem logo
+    occupancy() {
+      return Math.round((this.landfillKg / this.config.landfillCapacity) * 100)
+    },
+    marginKg() {
+      return this.config.landfillCapacity - this.landfillKg
+    },
+    status() {
+      return landfillStatus(this.occupancy)
+    },
+    statusMessage() {
+      if (this.status === 'exceeded')
+        return `Limit exceeded! Risk of a municipal fine of up to ${this.euro(MAX_FINE_EUR)} and higher waste fees.`
+      if (this.status === 'critical')
+        return `Critical margin: ${this.occupancy}%. Only ${spaced(this.marginKg)} kg left!`
+      return 'Safe operation.'
+    },
+    diversion() {
+      return Math.round(this.diversionRate)
+    },
+    budgetLeft() {
+      return this.config.monthlyBudget - this.totalExpenses
+    },
+    // A barra do saldo mostra o gasto, não o que sobra (Guia, módulo 2)
+    budgetSpentPercent() {
+      return Math.min(100, budgetSpentPercent(this.config.monthlyBudget, this.totalExpenses))
+    },
+    goalReached() {
+      return this.diversionRate >= this.config.diversionGoal
+    },
+    // Verde < 75% gasto · lima 75–99% · vermelho ≥ 100% (Guia, módulo 2)
+    budgetState() {
+      return budgetStatus(this.config.monthlyBudget, this.totalExpenses)
+    },
+    // Carbono: limite do mês a partir da capacidade do aterro (2 000 kg → 0.90 t)
+    carbonLimit() {
+      return carbonLimitTonnes(this.config.landfillCapacity)
+    },
+    // Desvio comparado com a meta (Guia, módulo 3)
+    diversionState() {
+      return diversionStatus(this.diversionRate, this.config.diversionGoal)
+    },
+    diversionMessage() {
+      if (this.diversionState === 'reached') return 'Goal reached!'
+      if (this.diversionState === 'close') return 'Almost there!'
+      return ''
+    },
+    // Cor de cada indicador (número + barra), segundo o Guia de programação (módulos 2 e 3):
+    // 'ok' verde · 'warning' lima (amarelo no Guia) · 'danger' vermelho
+    tones() {
+      const byLandfillStatus = { safe: 'ok', critical: 'warning', exceeded: 'danger' }
+      return {
+        // Aterro e carbono: verde < 75% · amarelo 75–99% · vermelho ≥ 100%
+        landfill: byLandfillStatus[this.status],
+        carbon: byLandfillStatus[carbonStatus(this.carbonTonnes, this.carbonLimit)],
+        // Desvio: vermelho < 40% da meta · amarelo 40–89% · verde ≥ 90%
+        diversion: { danger: 'danger', warning: 'warning', close: 'ok', reached: 'ok' }[this.diversionState],
+        // Saldo: verde < 75% gasto · lima 75–99% · vermelho ≥ 100%
+        budget: { ok: 'ok', warning: 'warning', over: 'danger' }[this.budgetState],
+      }
+    },
 
-// Carbono: limite do mês a partir da capacidade do aterro (2 000 kg → 0.90 t)
-const carbonLimit = computed(() => carbonLimitTonnes(config.landfillCapacity))
+    // ---------- Start-ups ----------
+    visibleStartups() {
+      return this.showAllStartups ? this.startups : this.startups.slice(0, 4)
+    },
+    hiddenCount() {
+      return this.startups.length - 4
+    },
+  },
+  methods: {
+    ...mapActions(useHubStore, ['addStartup', 'updateStartup', 'addExpense', 'saveSetup']),
 
-// Cor de cada indicador (número + barra), segundo o documento "Cálculo de métricas":
-// 'ok' verde · 'warning' amarelo · 'danger' vermelho
-const tones = computed(() => ({
-  // Aterro: verde < 75% · amarelo 75–99% · vermelho ≥ 100%
-  landfill: { safe: 'ok', critical: 'warning', exceeded: 'danger' }[status.value],
-  // Desvio e carbono: o documento não define estados, ficam sempre com a cor do Figma
-  diversion: 'ok',
-  carbon: 'ok',
-  // Saldo: verde enquanto houver margem · vermelho se o orçamento for excedido
-  budget: { ok: 'ok', over: 'danger' }[budgetState.value],
-}))
+    // ---------- Formatação ----------
+    euro(n, decimals = 0) {
+      const value = Math.abs(n).toLocaleString('en-US', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals,
+      })
+      return `${n < 0 ? '−' : ''}€${value}`
+    },
+    spaced,
+    parseLocalDate,
+    fieldText(key) {
+      return this.editing[key] ? String(this.config[key]) : FORMATS[key](this.config[key])
+    },
+    setField(key, value) {
+      const n = Number(String(value).replace(/[^\d.]/g, ''))
+      if (!Number.isNaN(n)) this.config[key] = n
+    },
 
+    goToStep(id) {
+      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    },
 
-// ---------- Stepper (cores fixas do Figma) ----------
-const steps = [
-  { id: 'institution', number: '01', title: 'Institution', subtitle: 'Budget, landfill, goals, start-ups', tone: 'dark' },
-  { id: 'park-layout', number: '02', title: 'Park layout', subtitle: 'Name the zones of your hub', tone: 'brand' },
-  { id: 'expenses', number: '03', title: 'Expenses', subtitle: 'Log what the hub spends', tone: 'light' },
-]
-function goToStep(id) {
-  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-}
+    // ---------- Start-ups ----------
+    openStartupForm(startup = null) {
+      this.startupForm.open = true
+      this.startupForm.editingId = startup?.id ?? null
+      this.startupForm.name = startup?.name ?? ''
+      this.startupForm.description = startup?.description ?? ''
+      this.startupForm.error = ''
+    },
 
-// ---------- Start-ups ----------
-const showAllStartups = ref(false)
-const visibleStartups = computed(() => (showAllStartups.value ? hub.startups : hub.startups.slice(0, 4)))
-const hiddenCount = computed(() => hub.startups.length - 4)
+    saveStartup() {
+      const form = this.startupForm
+      if (!form.name.trim()) {
+        form.error = 'Enter the start-up name.'
+        return
+      }
+      if (form.editingId) {
+        this.updateStartup(form.editingId, { name: form.name.trim(), description: form.description.trim() })
+      } else {
+        this.addStartup({ name: form.name, description: form.description })
+      }
+      form.open = false
+    },
 
-const startupForm = reactive({ open: false, editingId: null, name: '', description: '', error: '' })
+    // ---------- Despesas ----------
+    submitExpense() {
+      const form = this.expenseForm
+      const amount = Number(String(form.amount).replace(/[^\d.,]/g, '').replace(',', '.'))
+      if (!amount || amount <= 0) {
+        form.error = 'Enter an amount greater than 0.'
+        return
+      }
+      if (!form.description.trim()) {
+        form.error = 'Describe the expense.'
+        return
+      }
+      this.addExpense({ amount, description: form.description.trim() }) // a store guarda a data de hoje
+      this.expenseForm = emptyExpense()
+    },
 
-function openStartupForm(startup = null) {
-  startupForm.open = true
-  startupForm.editingId = startup?.id ?? null
-  startupForm.name = startup?.name ?? ''
-  startupForm.description = startup?.description ?? ''
-  startupForm.error = ''
-}
-
-function saveStartup() {
-  if (!startupForm.name.trim()) {
-    startupForm.error = 'Enter the start-up name.'
-    return
-  }
-  if (startupForm.editingId) {
-    hub.updateStartup(startupForm.editingId, {
-      name: startupForm.name.trim(),
-      description: startupForm.description.trim(),
-    })
-  } else {
-    hub.addStartup({ name: startupForm.name, description: startupForm.description })
-  }
-  startupForm.open = false
-}
-
-// ---------- Despesas ----------
-const today = () => localDate()
-const emptyExpense = () => ({ amount: '', description: '', date: today(), error: '' })
-const expenseForm = reactive(emptyExpense())
-
-function addExpense() {
-  const amount = Number(String(expenseForm.amount).replace(/[^\d.,]/g, '').replace(',', '.'))
-  if (!amount || amount <= 0) {
-    expenseForm.error = 'Enter an amount greater than 0.'
-    return
-  }
-  if (!expenseForm.description.trim()) {
-    expenseForm.error = 'Describe the expense.'
-    return
-  }
-  if (!expenseForm.date) {
-    expenseForm.error = 'Choose the date of the expense.'
-    return
-  }
-  hub.addExpense({ amount, description: expenseForm.description.trim(), date: expenseForm.date })
-  Object.assign(expenseForm, emptyExpense())
-}
-
-// ---------- Guardar ----------
-function saveAndExit() {
-  hub.saveSetup({ hubConfig: config, hubZones: zones })
-  router.push({ name: 'hub' })
+    // ---------- Guardar ----------
+    saveAndExit() {
+      this.saveSetup({ hubConfig: this.config, hubZones: this.zones })
+      this.$router.push({ name: 'hub' })
+    },
+  },
 }
 </script>
 
@@ -160,7 +240,7 @@ function saveAndExit() {
     <div class="wrap">
       <div class="meta">
         <span class="badge-dark">MANAGER ONLY</span>
-        <span>Hub setup · {{ hub.name }}</span>
+        <span>Hub setup · {{ hubName }}</span>
       </div>
     </div>
 
@@ -187,7 +267,7 @@ function saveAndExit() {
             <p class="milestones-title">Ecological milestones</p>
             <p class="muted small">Milestones your hub has reached together.</p>
           </div>
-          <div v-for="badge in hub.badges" :key="badge.id" class="milestone">
+          <div v-for="badge in badges" :key="badge.id" class="milestone">
             <span class="badge-light" :class="{ locked: !goalReached }">{{ badge.name }}</span>
             <p class="muted small">
               <template v-if="goalReached">{{ badge.description }}</template>
@@ -217,7 +297,7 @@ function saveAndExit() {
                 <div class="bar-marker risk" :style="{ left: '75%' }" />
               </div>
               <p class="muted small">
-                {{ spaced(hub.landfillKg) }} of {{ spaced(config.landfillCapacity) }} kg · risk at 75%
+                {{ spaced(landfillKg) }} of {{ spaced(config.landfillCapacity) }} kg · risk at 75%
               </p>
               <p class="status-message" role="status">{{ statusMessage }}</p>
             </article>
@@ -232,11 +312,12 @@ function saveAndExit() {
                 <div class="bar-marker goal" :style="{ left: `${config.diversionGoal}%` }" />
               </div>
               <p class="muted small">Monthly goal {{ config.diversionGoal }}%</p>
+              <p v-if="diversionMessage" class="status-message" role="status">{{ diversionMessage }}</p>
             </article>
 
             <article class="kpi kpi-carbon" :class="`tone-${tones.carbon} carbon`">
               <p class="overline">CARBON FOOTPRINT</p>
-              <p class="kpi-value">{{ hub.carbonTonnes.toFixed(2) }} t</p>
+              <p class="kpi-value">{{ carbonTonnes.toFixed(2) }} t</p>
               <p class="muted small">CO₂e · limit {{ carbonLimit.toFixed(2) }} t this month</p>
             </article>
 
@@ -244,10 +325,10 @@ function saveAndExit() {
               <p class="overline">BUDGET LEFT</p>
               <p class="kpi-value">{{ euro(budgetLeft) }}</p>
               <div class="bar">
-                <div class="bar-fill" :style="{ width: `${budgetLeftPercent}%` }" />
+                <div class="bar-fill" :style="{ width: `${budgetSpentPercent}%` }" />
               </div>
               <p class="muted small">
-                {{ euro(hub.totalExpenses) }} spent of {{ euro(config.monthlyBudget) }} this month
+                {{ euro(totalExpenses) }} spent of {{ euro(config.monthlyBudget) }} this month
               </p>
             </article>
           </div>
@@ -285,7 +366,7 @@ function saveAndExit() {
               @focusout="editing.diversionGoal = false"
             />
             <FormField
-              :model-value="users.collaboratorsCount"
+              :model-value="collaboratorsCount"
               label="Total collaborators"
               readonly
               helper="Automatic · updates as people join"
@@ -298,7 +379,7 @@ function saveAndExit() {
           />
 
           <div class="startups-header">
-            <p class="strong">Start-ups ({{ hub.startups.length }})</p>
+            <p class="strong">Start-ups ({{ startups.length }})</p>
             <button type="button" class="button-outline" @click="openStartupForm()">+ Add start-up</button>
           </div>
 
@@ -349,21 +430,18 @@ function saveAndExit() {
             <p class="muted">Log what the hub spends. It comes out of the monthly budget.</p>
           </header>
 
-          <form class="new-expense" @submit.prevent="addExpense">
+          <form class="new-expense" @submit.prevent="submitExpense">
             <div class="amount">
               <FormField v-model="expenseForm.amount" label="Amount" inputmode="decimal" placeholder="€ 0.00" />
             </div>
             <FormField v-model="expenseForm.description" label="Description" placeholder="Type the expense…" />
-            <div class="date">
-              <FormField v-model="expenseForm.date" label="Date" type="date" :max="today()" />
-            </div>
             <button type="submit" class="button-dark add-expense">Add expense</button>
           </form>
           <p v-if="expenseForm.error" class="error" role="alert">{{ expenseForm.error }}</p>
-          <p class="muted small">Enter the amount in €, a short description and the date.</p>
+          <p class="muted small">Enter the amount in € and a short description. The date is saved automatically.</p>
 
           <ul class="expenses">
-            <li v-for="expense in hub.operationalExpenses" :key="expense.id" class="expense">
+            <li v-for="expense in monthExpenses" :key="expense.id" class="expense">
               <span class="expense-name">
                 {{ expense.description }}
               </span>
@@ -374,7 +452,7 @@ function saveAndExit() {
         </section>
 
         <footer class="footer">
-          <button type="button" class="button-outline" @click="router.back()">Back</button>
+          <button type="button" class="button-outline" @click="$router.back()">Back</button>
           <button type="button" class="save" @click="saveAndExit">
             Save &amp; exit
             <span class="save-arrow"><AppIcon name="arrow-right" :size="20" color="#fff" /></span>
@@ -658,35 +736,37 @@ function saveAndExit() {
   white-space: nowrap;
 }
 
-/* ---------- Cores dos indicadores (ok / warning / danger) ---------- */
+/* ---------- Cores dos indicadores (Figma: "Manager page" e "Manage page · Fine risk") ----------
+   ok: barra verde · warning: barra lima (número da pegada em âmbar) · danger: vermelho.
+   Os números ficam escuros e as mensagens cinzentas, exceto a pegada (número com a cor do estado). */
 .status-message {
   font-weight: 600;
   font-size: 12px;
   line-height: 1.4;
+  color: var(--color-text-secondary);
 }
 
 .tone-ok .bar-fill {
-  background: var(--color-status-ok);
+  background: #4cc48a;
 }
 
-.tone-ok .status-message,
 .carbon.tone-ok .kpi-value {
   color: var(--color-text-positive);
 }
 
 .tone-warning .bar-fill {
-  background: var(--color-status-warning);
+  background: var(--color-bg-brand);
 }
 
-.tone-warning .kpi-value,
-.tone-warning .status-message {
-  color: #b7791f;
+.carbon.tone-warning .kpi-value {
+  color: #d99a00;
 }
 
 .tone-danger .bar-fill {
   background: var(--color-status-danger);
 }
 
+/* Sem frame no Figma para o vermelho: o número e a mensagem ficam vermelhos para dar destaque */
 .tone-danger .kpi-value,
 .tone-danger .status-message {
   color: var(--color-status-danger);
@@ -871,11 +951,6 @@ function saveAndExit() {
   flex-shrink: 0;
 }
 
-.date {
-  width: 170px;
-  flex-shrink: 0;
-}
-
 
 
 .select {
@@ -985,8 +1060,7 @@ function saveAndExit() {
     flex-direction: column;
     align-items: stretch;
   }
-  .amount,
-  .date {
+  .amount {
     width: 100%;
   }
 }

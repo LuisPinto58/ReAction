@@ -1,37 +1,42 @@
-<script setup>
+<script>
 // Figma: componente "Navbar" · Variant=App (navbar da aplicação). `page` define o separador ativo.
-import { computed } from 'vue'
+import { mapState } from 'pinia'
 import AppIcon from './AppIcon.vue'
 import { useUsersStore } from '@/stores/users'
 
-const props = defineProps({
-  page: { type: String, default: 'Hub' },
-})
+export default {
+  name: 'AppNavbar',
+  components: { AppIcon },
+  props: {
+    page: { type: String, default: 'Hub' },
+  },
+  computed: {
+    ...mapState(useUsersStore, ['currentUser', 'isUserAdmin']),
 
-const users = useUsersStore()
+    // Só os separadores com rota já criada são links; os restantes ficam prontos para quando existirem.
+    tabs() {
+      const list = [
+        { label: 'Hub', to: { name: 'hub' } },
+        { label: 'Missions', to: { name: 'missions' } },
+        { label: 'Swaps' },
+        { label: 'Ranking' },
+        { label: 'Map', to: { name: 'heat-map' } },
+      ]
+      if (this.isUserAdmin) list.push({ label: 'Manage', to: { name: 'manage' } })
+      return list
+    },
 
-// Só os separadores com rota já criada são links; os restantes ficam prontos para quando existirem.
-const tabs = computed(() => {
-  const list = [
-    { label: 'Hub', to: { name: 'hub' } },
-    { label: 'Missions', to: { name: 'missions' } },
-    { label: 'Swaps' },
-    { label: 'Ranking' },
-    { label: 'Map', to: { name: 'heat-map' } },
-  ]
-  if (users.isUserAdmin) list.push({ label: 'Manage', to: { name: 'manage' } })
-  return list
-})
-
-const initials = computed(() => {
-  const name = users.currentUser?.name ?? ''
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0].toUpperCase())
-    .join('')
-})
+    initials() {
+      const name = this.currentUser?.name ?? ''
+      return name
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((part) => part[0].toUpperCase())
+        .join('')
+    },
+  },
+}
 </script>
 
 <template>
@@ -45,7 +50,7 @@ const initials = computed(() => {
         :key="tab.label"
         :to="tab.to"
         class="tab"
-        :class="{ active: tab.label === props.page }"
+        :class="{ active: tab.label === page }"
       >
         {{ tab.label }}
       </component>
@@ -60,8 +65,8 @@ const initials = computed(() => {
       <RouterLink
         :to="{ name: 'profile' }"
         class="avatar"
-        :class="{ current: props.page === 'Profile' }"
-        :aria-label="`Profile (${users.currentUser?.name})`"
+        :class="{ current: page === 'Profile' }"
+        :aria-label="`Profile (${currentUser?.name})`"
       >
         {{ initials }}
       </RouterLink>
