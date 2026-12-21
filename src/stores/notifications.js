@@ -118,7 +118,7 @@ export const useNotificationsStore = defineStore('notifications', {
 
       // Triagem do mês
       const myBins = hub.monthWasteRecords.filter((r) => r.userId === user.id)
-      const bins = myBins.reduce((sum, r) => sum + Number(r.quantity), 0)
+      const bins = myBins.length
       const left = daysLeftInMonth(now)
       items.push({
         id: `sorting:${month}`,

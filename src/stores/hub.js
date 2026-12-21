@@ -17,7 +17,7 @@ import {
 } from '@/data/metrics'
 
 // Mudar a versão apaga os dados antigos do browser
-const STORAGE_KEY = 'hub-v3'
+const STORAGE_KEY = 'hub-v4'
 
 // Os dados de exemplo ficam sempre no mês atual (os indicadores só contam este mês)
 const thisMonth = (day) => `${localDate().slice(0, 7)}-${String(day).padStart(2, '0')}`
@@ -54,17 +54,19 @@ const defaultHub = {
     { id: 'F', name: 'Garden' },
     { id: 'G', name: 'Loading Dock' },
   ],
-  // type: 'recyclable' | 'general' · capacity em litros
+  // type: 'recyclable' | 'general' · liters = litros do contentor
+  // Os ids 1001+ são colaboradores fictícios (o resto do hub); o utilizador 1 tem dois registos
   wasteRecords: [
-    { id: 1, type: 'general', capacity: 240, quantity: 15, zoneId: 'C', userId: 1, date: thisMonth(2) },
-    { id: 2, type: 'general', capacity: 240, quantity: 10, zoneId: 'B', userId: 1, date: thisMonth(4) },
-    { id: 3, type: 'general', capacity: 240, quantity: 4, zoneId: 'E', userId: 1, date: thisMonth(5) },
-    { id: 4, type: 'general', capacity: 120, quantity: 1, zoneId: 'D', userId: 1, date: thisMonth(6) },
-    { id: 5, type: 'recyclable', capacity: 240, quantity: 20, zoneId: 'B', userId: 1, date: thisMonth(7) },
-    { id: 6, type: 'recyclable', capacity: 240, quantity: 20, zoneId: 'C', userId: 1, date: thisMonth(8) },
-    { id: 7, type: 'recyclable', capacity: 240, quantity: 10, zoneId: 'A', userId: 1, date: thisMonth(9) },
-    { id: 8, type: 'recyclable', capacity: 240, quantity: 8, zoneId: 'D', userId: 1, date: thisMonth(10) },
-    { id: 9, type: 'recyclable', capacity: 60, quantity: 6, zoneId: 'B', userId: 1, date: thisMonth(11) },
+    { id: 1, type: 'general', liters: 3600, zoneId: 'C', userId: 1001, date: thisMonth(2) },
+    { id: 2, type: 'general', liters: 2400, zoneId: 'B', userId: 1002, date: thisMonth(4) },
+    { id: 3, type: 'general', liters: 960, zoneId: 'E', userId: 1003, date: thisMonth(5) },
+    { id: 4, type: 'general', liters: 120, zoneId: 'D', userId: 1, date: thisMonth(6) },
+    { id: 5, type: 'recyclable', liters: 4800, zoneId: 'B', userId: 1001, date: thisMonth(7) },
+    { id: 6, type: 'recyclable', liters: 4800, zoneId: 'C', userId: 1002, date: thisMonth(8) },
+    { id: 7, type: 'recyclable', liters: 2400, zoneId: 'A', userId: 1003, date: thisMonth(9) },
+    { id: 8, type: 'recyclable', liters: 1920, zoneId: 'D', userId: 1004, date: thisMonth(10) },
+    { id: 9, type: 'recyclable', liters: 120, zoneId: 'B', userId: 1004, date: thisMonth(11) },
+    { id: 10, type: 'recyclable', liters: 240, zoneId: 'B', userId: 1, date: thisMonth(11) },
   ],
   operationalExpenses: [
     { id: 1, description: 'Waste collection service', amount: 2400, date: thisMonth(3) },
@@ -140,13 +142,12 @@ export const useHubStore = defineStore('hub', {
     },
   },
   actions: {
-    addWasteRecord({ type, capacity, quantity, zoneId, userId }) {
+    addWasteRecord({ type, liters, zoneId, userId }) {
       const id = Math.max(0, ...this.wasteRecords.map((r) => r.id)) + 1
       const record = {
         id,
         type,
-        capacity: Number(capacity),
-        quantity: Number(quantity),
+        liters: Number(liters),
         zoneId,
         userId,
         date: localDate(),

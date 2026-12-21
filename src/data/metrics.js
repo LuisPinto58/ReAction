@@ -8,14 +8,11 @@ export const WASTE_TYPES = [
   { id: 'general', label: 'General waste', density: 0.2, divertible: false },
 ]
 
-// Volumes dos contentores (L)
-export const CONTAINER_SIZES = [60, 120, 240]
-
 const densityOf = (type) => WASTE_TYPES.find((t) => t.id === type)?.density ?? 0
 
-// kg = densidade × litros × quantidade
-export function wasteWeightKg({ type, capacity, quantity }) {
-  return densityOf(type) * Number(capacity) * Number(quantity)
+// kg = densidade × litros do contentor (escritos à mão pelo utilizador)
+export function wasteWeightKg({ type, liters }) {
+  return densityOf(type) * Number(liters)
 }
 
 export function kgByType(records) {
