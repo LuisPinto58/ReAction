@@ -211,7 +211,7 @@ export const STORYLETS = {
       text: 'Your budget, landfill capacity, diversion goal and ranking reward stay the same unless you change them.',
     },
     choices: [
-      { id: 'S07_A', label: 'Review settings', primary: true, action: { type: 'navigate', to: 'hub-setup' } },
+      { id: 'S07_A', label: 'Review settings', primary: true, action: { type: 'navigate', to: 'manage' } },
       { id: 'S07_B', label: 'Keep last month’s settings', action: { type: 'close' } },
     ],
   },

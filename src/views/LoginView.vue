@@ -40,7 +40,7 @@ function onSubmit() {
   }
 
   // O gestor vai configurar o hub na primeira vez que entra
-  if (users.isUserAdmin && !hub.setupComplete) router.push({ name: 'hub-setup' })
+  if (users.isUserAdmin && !hub.setupComplete) router.push({ name: 'manage' })
   else router.push(route.query.redirect || { name: 'hub' })
 }
 </script>

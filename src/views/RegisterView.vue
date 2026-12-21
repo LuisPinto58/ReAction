@@ -66,7 +66,7 @@ function onSubmit() {
     Object.assign(errors, result.errors)
     return
   }
-  router.push(users.isUserAdmin && !hub.setupComplete ? { name: 'hub-setup' } : { name: 'hub' })
+  router.push(users.isUserAdmin && !hub.setupComplete ? { name: 'manage' } : { name: 'hub' })
 }
 </script>
 

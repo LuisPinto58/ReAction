@@ -19,7 +19,7 @@ const tabs = computed(() => {
     { label: 'Ranking' },
     { label: 'Map', to: { name: 'heat-map' } },
   ]
-  if (users.isUserAdmin) list.push({ label: 'Manage', to: { name: 'hub-setup' } })
+  if (users.isUserAdmin) list.push({ label: 'Manage', to: { name: 'manage' } })
   return list
 })
 

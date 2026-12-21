@@ -1,4 +1,5 @@
 <script setup>
+import { LANDING_URL } from '@/config'
 // Figma: frame "Profile" — página de perfil do utilizador (tarefa: Synd Ferreira).
 // Esta página tem a estrutura e o cartão do utilizador. Os outros blocos do Figma pertencem
 // a tarefas de colegas e estão marcados com <ProfileSlot> para cada um encaixar o seu componente.
@@ -35,7 +36,7 @@ const stats = computed(() => [
 
 function logout() {
   users.logout()
-  router.push({ name: 'login' })
+  router.push(LANDING_URL) // Guia: o Log out volta à landing page
 }
 </script>
 

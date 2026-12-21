@@ -16,7 +16,7 @@ const users = useUsersStore()
 
 // ---------- Formatação (como no Figma: "€ 12,400", "2 000 kg", "70 %") ----------
 const euro = (n, decimals = 0) =>
-  `€${n.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}`
+  `${n < 0 ? '−' : ''}€${Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}`
 const spaced = (n) => Math.round(n).toLocaleString('en-US').replace(/,/g, ' ')
 const shortDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' })
 
