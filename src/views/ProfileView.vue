@@ -3,17 +3,23 @@
 import { mapState, mapActions } from 'pinia'
 import AppNavbar from '@/components/AppNavbar.vue'
 import ProfileSlot from '@/components/ProfileSlot.vue'
+import starUrl from '@/assets/img/star.svg'
 import AddBinForm from '@/components/AddBinForm.vue'
 import { useUsersStore } from '@/stores/users'
 import { useHubStore } from '@/stores/hub'
+import { useExchangesStore } from '@/stores/exchanges'
 import { LANDING_URL } from '@/config'
 
 export default {
   name: 'ProfileView',
+  data() {
+    return { starUrl }
+  },
   components: { AppNavbar, ProfileSlot, AddBinForm },
   computed: {
     ...mapState(useUsersStore, ['currentUser', 'isUserAdmin']),
     ...mapState(useHubStore, ['startups']),
+    ...mapState(useExchangesStore, ['getUserExchangedItemsCount']),
 
     user() {
       return this.currentUser
@@ -36,12 +42,27 @@ export default {
     startup() {
       return this.startups.find((s) => s.id === this.user?.startupId)
     },
+    //implementar outros badges aqui
+    earnedBadges() {
+      const userId = this.user?.id
+      if (userId == null) return []
+
+      const badgeDefinitions = [
+        {
+          id: 'second-life',
+          name: 'Second Life',
+          earned: this.getUserExchangedItemsCount(userId) > 0,
+        },
+      ]
+
+      return badgeDefinitions.filter((badge) => badge.earned)
+    },
 
     // TODO (Margarida): valores reais
     stats() {
       return [
         { label: 'Start-up rank', value: null },
-        { label: 'Items swapped', value: null },
+        { label: 'Items swapped', value: this.getUserExchangedItemsCount(this.user?.id) },
         { label: 'Missions done', value: null },
       ]
     },
@@ -90,7 +111,18 @@ export default {
         </section>
 
         <ProfileSlot title="Individual participation" owner="Margarida" task="Tracking de participação em trocas e missões pessoais" tone="mint" />
-        <ProfileSlot title="Earned badges" owner="Margarida" task="Tracking de participação em trocas e missões pessoais" tone="dark" />
+        <section class="earned-badges" aria-labelledby="earned-badges-title">
+          <h2 id="earned-badges-title">Earned badges</h2>
+          <ul v-if="earnedBadges.length" class="earned-badges__list">
+            <li v-for="badge in earnedBadges" :key="badge.id" class="earned-badges__item">
+              <span class="earned-badges__icon" aria-hidden="true">
+                <img :src="starUrl" alt="" />
+              </span>
+              <span>{{ badge.name }}</span>
+            </li>
+          </ul>
+          <p v-else class="earned-badges__empty">No badges earned yet.</p>
+        </section>
         <ProfileSlot title="Monthly mission · Waste sorting" owner="Lara" task="Missão de triagem de lixo" tone="dark" />
       </aside>
 
@@ -144,6 +176,62 @@ export default {
   border-radius: var(--radius-lg);
   background: var(--color-bg-page);
   box-shadow: var(--shadow-card);
+}
+
+.earned-badges {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-inverse);
+  color: var(--color-text-on-inverse);
+}
+
+.earned-badges h2 {
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.earned-badges__list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.earned-badges__item {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 84px;
+  padding: 16px;
+  border-radius: 24px;
+  background: #00190f;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.earned-badges__icon {
+  display: grid;
+  width: 56px;
+  height: 56px;
+  flex: 0 0 56px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--color-bg-brand);
+}
+
+.earned-badges__icon img {
+  width: 32px;
+  height: 32px;
+}
+
+.earned-badges__empty {
+  color: #d6e0da;
+  font-size: 13px;
 }
 
 /* ---------- Cartão do utilizador ---------- */

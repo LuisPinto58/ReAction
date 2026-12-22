@@ -20,7 +20,7 @@ export default {
     <span v-if="arrowCircle" class="brand-button__arrow-circle">
       <AppIcon name="arrow-right" :size="14" color="#fff" />
     </span>
-    <AppIcon v-else name="arrow-right" :size="20" />
+    <AppIcon v-else-if="showArrow" name="arrow-right" :size="20" />
   </button>
 </template>
 

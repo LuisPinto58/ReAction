@@ -1,5 +1,8 @@
 import { defineStore } from 'pinia'
 import { useUsersStore } from './users'
+import { load, save } from './persist'
+
+const STORAGE_KEY = 'exchanges-v1'
 
 export const useExchangesStore = defineStore('exchanges', {
     state: () => ({
@@ -109,20 +112,29 @@ export const useExchangesStore = defineStore('exchanges', {
                 acceptedAt: '2026-12-17T08:45:00.000Z',
             },
         ],
+        ...load(STORAGE_KEY, {}),
     }),
     getters: {
         getExchangeItems: (state) => state.exchangeItems,
         getExchangeProposals: (state) => state.exchangeProposals,
-        //getting the count of exchange items for a specific user
-        getUserExchangeItemsCount: (state) => (userId) =>
-            userId == null ? 0 : state.exchangeItems.filter((item) => item.ownerId === userId).length,
+        // Count completed exchanges for a user.
+        getUserExchangedItemsCount: (state) => (userId) =>
+            userId == null
+                ? 0
+                : state.exchangeProposals.filter(
+                      (proposal) =>
+                          proposal.status === 'accepted' &&
+                          (proposal.fromUserId === userId || proposal.toUserId === userId)
+                  ).length,
     },
     actions: {
         addExchangeItem(item) {
             this.exchangeItems.push(item)
+            this.persist()
         },
         proposeExchange(proposal) {
             this.exchangeProposals.push(proposal)
+            this.persist()
         },
         acceptExchange(proposalId, meetingDetails = {}) {
             //check if the proposal exists and is still pending
@@ -173,8 +185,15 @@ export const useExchangesStore = defineStore('exchanges', {
             proposal.meetingDateTime = meetingDateTime
             proposal.status = 'accepted'
             proposal.acceptedAt = new Date().toISOString()
+            this.persist()
 
             return { ok: true }
+        },
+        persist() {
+            save(STORAGE_KEY, {
+                exchangeItems: this.exchangeItems,
+                exchangeProposals: this.exchangeProposals,
+            })
         }
     }
 })

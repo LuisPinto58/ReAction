@@ -60,12 +60,22 @@
                     :accept-feedback="acceptFeedback" @accept="acceptProposal" />
             </div>
         </main>
+        <BasicBadgeModal
+            v-if="showFirstExchangeModal"
+            badge-title="Second Life"
+            badge-description="Re: “First swap! Thanks for giving your equipment a second life.”"
+            :unlock-text="null"
+            action-text="See profile"
+            :action-to="{ name: 'profile' }"
+            @close="showFirstExchangeModal = false"
+        />
     </div>
 </template>
 
 <script>
 import AppIcon from '@/components/AppIcon.vue'
 import AppNavbar from '@/components/AppNavbar.vue'
+import BasicBadgeModal from '@/components/BasicBadgeModal.vue'
 import SwapInboxDetails from '@/components/SwapInboxDetails.vue'
 import SwapInboxEntry from '@/components/SwapInboxEntry.vue'
 import { useExchangesStore } from '@/stores/exchanges'
@@ -77,6 +87,7 @@ export default {
     components: {
         AppIcon,
         AppNavbar,
+        BasicBadgeModal,
         SwapInboxDetails,
         SwapInboxEntry,
     },
@@ -89,6 +100,7 @@ export default {
             selectedProposal: null,
             statusFilter: 'all',
             acceptFeedback: { message: '', type: '' },
+            showFirstExchangeModal: false,
         }
     },
     computed: {
@@ -150,11 +162,16 @@ export default {
         //accepts a proposal by calling the exchanges store's acceptExchange method with the proposal ID,meeting spot, and meeting date/time;
 
         acceptProposal({ proposalId, meetingSpot, meetingDateTime }) {
+            const userId = this.users.currentUser?.id
+            // check if this is the user's first exchange
+            const isFirstExchange =
+                userId != null && this.exchanges.getUserExchangedItemsCount(userId) === 0
             const result = this.exchanges.acceptExchange(proposalId, { meetingSpot, meetingDateTime })
             if (!result.ok) {
                 this.acceptFeedback = { message: result.message, type: 'error' }
                 return
             }
+            this.showFirstExchangeModal = isFirstExchange
         // updates the accept feedback message based on the result;
             const previousSelectionId = this.selectedProposal?.id
             this.acceptFeedback = {
