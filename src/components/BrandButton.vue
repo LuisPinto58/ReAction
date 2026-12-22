@@ -6,16 +6,17 @@ defineProps({
   type: { type: String, default: 'submit' },
   disabled: { type: Boolean, default: false },
   arrowCircle: { type: Boolean, default: false },
+  showArrow: { type: Boolean, default: true },
 })
 </script>
 
 <template>
   <button :type="type" class="brand-button" :disabled="disabled">
     <span><slot /></span>
-    <span v-if="arrowCircle" class="brand-button__arrow-circle">
+    <span v-if="showArrow && arrowCircle" class="brand-button__arrow-circle">
       <AppIcon name="arrow-right" :size="14" color="#fff" />
     </span>
-    <AppIcon v-else name="arrow-right" :size="20" />
+    <AppIcon v-else-if="showArrow" name="arrow-right" :size="20" />
   </button>
 </template>
 

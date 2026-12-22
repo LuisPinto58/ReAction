@@ -90,6 +90,20 @@ export const useNotificationsStore = defineStore('notifications', {
         })
       }
 
+      // Proposta de troca aceite
+      for (const p of exchanges.exchangeProposals) {
+        if (p.fromUserId !== user.id || p.status !== 'accepted') continue
+        const acceptedBy = users.find((u) => u.id === p.toUserId)
+        items.push({
+          id: `swap:${p.id}`,
+          kind: 'swap',
+          title: `${acceptedBy?.name ?? 'Someone'} accepted your swap proposal`,
+          text: 'Open your inbox to see the meeting details',
+          date: p.acceptedAt,
+          to: { name: 'swaps-inbox' },
+        })
+      }
+
       // Votação aberta esta semana
       if (missions.communityMissions.some((m) => m.weekProposed === weekKey(now))) {
         items.push({
