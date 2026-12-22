@@ -15,13 +15,18 @@ export default {
     maxlength: { type: [Number, String], default: undefined },
     max: { type: [Number, String], default: undefined },
     autocomplete: { type: String, default: undefined },
+    // id do campo, para ligar a <label for> a um <select> passado no slot
+    inputId: { type: String, default: '' },
   },
   emits: ['update:modelValue'],
   data() {
     nextId += 1
-    return { id: `field-${nextId}` }
+    return { autoId: `field-${nextId}` }
   },
   computed: {
+    id() {
+      return this.inputId || this.autoId
+    },
     model: {
       get() {
         return this.modelValue
@@ -38,7 +43,7 @@ export default {
   <div class="field">
     <label :for="id" class="label">{{ label }}</label>
     <div class="control" :class="{ invalid: error, readonly }">
-      <slot :id="id">
+      <slot>
         <input
           :id="id"
           v-model="model"

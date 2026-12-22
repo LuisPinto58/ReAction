@@ -1,6 +1,17 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useUsersStore } from '@/stores/users'
 import LoginView from '@/views/LoginView.vue'
+import RegisterView from '@/views/RegisterView.vue'
+import ForgotPasswordView from '@/views/ForgotPasswordView.vue'
+import HubView from '@/views/HubView.vue'
+import MissionsView from '@/views/MissionsView.vue'
+import ProfileView from '@/views/ProfileView.vue'
+import HubSetupView from '@/views/HubSetupView.vue'
+import NotificationsView from '@/views/NotificationsView.vue'
+import HeatMapView from '@/views/HeatMapView.vue'
+import SwapsView from '@/views/SwapsView.vue'
+import SwapsInboxView from '@/views/SwapsInboxView.vue'
+import NotFoundView from '@/views/NotFoundView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -10,37 +21,37 @@ const router = createRouter({
     {
       path: '/register',
       name: 'register',
-      component: () => import('@/views/RegisterView.vue'),
+      component: RegisterView,
       meta: { guestOnly: true },
     },
     {
       path: '/forgot-password',
       name: 'forgot-password',
-      component: () => import('@/views/ForgotPasswordView.vue'),
+      component: ForgotPasswordView,
       meta: { guestOnly: true },
     },
     {
       path: '/hub',
       name: 'hub',
-      component: () => import('@/views/HubView.vue'),
+      component: HubView,
       meta: { requiresAuth: true },
     },
     {
       path: '/missions',
       name: 'missions',
-      component: () => import('@/views/MissionsView.vue'),
+      component: MissionsView,
       meta: { requiresAuth: true },
     },
     {
       path: '/profile',
       name: 'profile',
-      component: () => import('@/views/ProfileView.vue'),
+      component: ProfileView,
       meta: { requiresAuth: true },
     },
     {
       path: '/manage',
       name: 'manage',
-      component: () => import('@/views/HubSetupView.vue'),
+      component: HubSetupView,
       meta: { requiresAuth: true, requiresAdmin: true },
     },
     // rota antiga
@@ -48,44 +59,45 @@ const router = createRouter({
     {
       path: '/notifications',
       name: 'notifications',
-      component: () => import('@/views/NotificationsView.vue'),
+      component: NotificationsView,
       meta: { requiresAuth: true },
     },
     {
       path: '/heat-map',
       name: 'heat-map',
-      component: () => import('@/views/HeatMapView.vue'),
+      component: HeatMapView,
       meta: { requiresAuth: true },
     },
     {
       path: '/swaps',
       name: 'swaps',
-      component: () => import('@/views/SwapsView.vue'),
+      component: SwapsView,
       meta: { requiresAuth: true },
     },
     {
       path: '/swaps/inbox',
       name: 'swaps-inbox',
-      component: () => import('@/views/SwapsInboxView.vue'),
+      component: SwapsInboxView,
       meta: { requiresAuth: true },
     },
     // qualquer endereço que não exista
-    { path: '/:pathMatch(.*)*', name: 'not-found', component: () => import('@/views/NotFoundView.vue') },
+    { path: '/:pathMatch(.*)*', name: 'not-found', component: NotFoundView },
   ],
   scrollBehavior: () => ({ top: 0 }),
 })
 
-router.beforeEach((to) => {
+// Navigation guard (M02): next() deixa passar ou redireciona
+router.beforeEach((to, from, next) => {
   const users = useUsersStore()
 
   if (to.meta.requiresAuth && !users.isUserLogged) {
-    return { name: 'login', query: { redirect: to.fullPath } }
-  }
-  if (to.meta.requiresAdmin && !users.isUserAdmin) {
-    return { name: 'hub' }
-  }
-  if (to.meta.guestOnly && users.isUserLogged) {
-    return { name: 'hub' }
+    next({ name: 'login', query: { redirect: to.fullPath } })
+  } else if (to.meta.requiresAdmin && !users.isUserAdmin) {
+    next({ name: 'hub' })
+  } else if (to.meta.guestOnly && users.isUserLogged) {
+    next({ name: 'hub' })
+  } else {
+    next()
   }
 })
 

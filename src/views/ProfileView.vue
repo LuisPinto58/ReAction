@@ -4,6 +4,7 @@ import { mapState, mapActions } from 'pinia'
 import AppNavbar from '@/components/AppNavbar.vue'
 import ProfileSlot from '@/components/ProfileSlot.vue'
 import starUrl from '@/assets/img/star.svg'
+import AddBinForm from '@/components/AddBinForm.vue'
 import { useUsersStore } from '@/stores/users'
 import { useHubStore } from '@/stores/hub'
 import { useExchangesStore } from '@/stores/exchanges'
@@ -11,10 +12,10 @@ import { LANDING_URL } from '@/config'
 
 export default {
   name: 'ProfileView',
-  components: { AppNavbar, ProfileSlot },
   data() {
     return { starUrl }
   },
+  components: { AppNavbar, ProfileSlot, AddBinForm },
   computed: {
     ...mapState(useUsersStore, ['currentUser', 'isUserAdmin']),
     ...mapState(useHubStore, ['startups']),
@@ -31,6 +32,11 @@ export default {
         .slice(0, 2)
         .map((part) => part[0].toUpperCase())
         .join('')
+    },
+
+    // zona vinda do Mapa de Calor (/profile?zoneId=B)
+    addBinZoneId() {
+      return String(this.$route.query.zoneId ?? '')
     },
 
     startup() {
@@ -121,9 +127,7 @@ export default {
       </aside>
 
       <main class="right">
-        <ProfileSlot title="Add a bin" owner="Lara" task="Missão de triagem de lixo">
-          Use <code>hub.addWasteRecord()</code> and the formulas in <code>src/data/metrics.js</code>.
-        </ProfileSlot>
+        <AddBinForm id="add-bin" :initial-zone-id="addBinZoneId" />
         <ProfileSlot title="Bins logged this month" owner="Lara" task="Missão de triagem de lixo">
           Filter <code>hub.wasteRecords</code> by <code>userId</code>.
         </ProfileSlot>
