@@ -89,9 +89,6 @@ export default {
     },
   },
   watch: {
-    initialZoneId(zoneId) {
-      if (zoneId) this.form.zoneId = zoneId
-    },
     // o erro de um campo desaparece quando o campo muda
     'form.liters'() {
       delete this.errors.liters
