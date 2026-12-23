@@ -111,17 +111,19 @@ export default {
 
             const itemsById = new Map(this.exchanges.exchangeItems.map((item) => [item.id, item]))
 
-            return this.exchanges.exchangeProposals.filter((proposal) => {
-                const item = itemsById.get(proposal.itemId)
-                const offeredItem = itemsById.get(proposal.offeredItemId)
+            return this.exchanges.exchangeProposals
+                .filter((proposal) => {
+                    const item = itemsById.get(proposal.itemId)
+                    const offeredItem = itemsById.get(proposal.offeredItemId)
 
-                return (
-                    proposal.toUserId === userId &&
-                    proposal.fromUserId !== userId &&
-                    item?.ownerId === userId &&
-                    offeredItem?.ownerId === proposal.fromUserId
-                )
-            })
+                    return (
+                        proposal.toUserId === userId &&
+                        proposal.fromUserId !== userId &&
+                        item?.ownerId === userId &&
+                        offeredItem?.ownerId === proposal.fromUserId
+                    )
+                })
+                .sort((left, right) => Number(left.status !== 'pending') - Number(right.status !== 'pending'))
         },
     },
     created() {

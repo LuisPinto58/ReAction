@@ -119,6 +119,12 @@ export default {
             this.proposalMessageType = 'success'
             this.offeredItemId = null
         },
+        deleteItem() {
+            if (!this.item || !this.ownsSelectedItem) return
+            if (this.exchanges.deleteExchangeItem(this.item.id)) {
+                this.$emit('item-deleted')
+            }
+        },
     },
 }
 </script>
@@ -200,6 +206,14 @@ export default {
                     </p>
                 </section>
                 <div v-if="item.status === 'available'" class="divider"></div>
+                <BrandButton
+                    v-if="ownsSelectedItem && item.status !== 'swapped'"
+                    type="button"
+                    class="delete-item-button"
+                    @click="deleteItem"
+                >
+                    Delete item
+                </BrandButton>
                 <dl class="item-properties">
                     <div>
                         <dt>Condition</dt>
@@ -343,6 +357,22 @@ export default {
 
 .swap-proposal :deep(.brand-button) {
     margin-top: var(--spacing-2xs);
+}
+
+.swap-details-content :deep(.delete-item-button) {
+    width: 100%;
+    justify-content: center;
+    height: auto;
+    padding: 12px;
+    border: 1.5px solid #f2705c;
+    background: none;
+    color: var(--color-text-critical);
+    font-family: inherit;
+}
+
+.swap-details-content :deep(.delete-item-button:hover:not(:disabled)) {
+    background: #fdf0ee;
+    filter: none;
 }
 
 .proposal-hint,
