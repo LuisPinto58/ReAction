@@ -125,6 +125,7 @@
                     v-if="selectedItem"
                     :item="selectedItem"
                     :owner-label="selectedItem ? getOwnerLabel(selectedItem.ownerId) : ''"
+                    @item-deleted="keepSelectionVisible"
                 />
             </div>
         </main>
@@ -213,13 +214,15 @@ export default {
         },
         //returns an array of items that match the current status and category filters
         getFilteredItems() {
-            return this.exchanges.exchangeItems.filter((item) => {
-                const matchesStatus = this.statusFilter === 'all' || item.status === this.statusFilter
-                const matchesCategory =
-                    !this.categoryFilter || item.category.toLowerCase() === this.categoryFilter.toLowerCase()
+            return this.exchanges.exchangeItems
+                .filter((item) => {
+                    const matchesStatus = this.statusFilter === 'all' || item.status === this.statusFilter
+                    const matchesCategory =
+                        !this.categoryFilter || item.category.toLowerCase() === this.categoryFilter.toLowerCase()
 
-                return matchesStatus && matchesCategory
-            })
+                    return matchesStatus && matchesCategory
+                })
+                .sort((left, right) => Number(left.status === 'swapped') - Number(right.status === 'swapped'))
         },
         //ensures that the selected item is still visible after applying filters; if not, selects the first item in the filtered list
         keepSelectionVisible() {

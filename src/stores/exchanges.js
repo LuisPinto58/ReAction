@@ -132,6 +132,20 @@ export const useExchangesStore = defineStore('exchanges', {
             this.exchangeItems.push(item)
             this.persist()
         },
+        deleteExchangeItem(itemId) {
+            const userId = useUsersStore().currentUser?.id
+            const item = this.exchangeItems.find((entry) => entry.id === itemId)
+            if (!item || item.ownerId !== userId || item.status === 'swapped') return false
+
+            this.exchangeItems = this.exchangeItems.filter((entry) => entry.id !== itemId)
+            this.exchangeProposals = this.exchangeProposals.filter(
+                (proposal) =>
+                    proposal.status !== 'pending' ||
+                    (proposal.itemId !== itemId && proposal.offeredItemId !== itemId)
+            )
+            this.persist()
+            return true
+        },
         proposeExchange(proposal) {
             this.exchangeProposals.push(proposal)
             this.persist()
