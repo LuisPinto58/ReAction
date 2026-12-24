@@ -9,13 +9,14 @@ import { useUsersStore } from '@/stores/users'
 import { useHubStore } from '@/stores/hub'
 import { useExchangesStore } from '@/stores/exchanges'
 import { LANDING_URL } from '@/config'
+import BinsLoggedList from '@/components/BinsLoggedList.vue'
 
 export default {
   name: 'ProfileView',
   data() {
     return { starUrl }
   },
-  components: { AppNavbar, ProfileSlot, AddBinForm },
+  components: { AppNavbar, ProfileSlot, AddBinForm, BinsLoggedList },
   computed: {
     ...mapState(useUsersStore, ['currentUser', 'isUserAdmin']),
     ...mapState(useHubStore, ['startups']),
@@ -128,9 +129,7 @@ export default {
 
       <main class="right">
         <AddBinForm id="add-bin" :initial-zone-id="addBinZoneId" />
-        <ProfileSlot title="Bins logged this month" owner="Lara" task="Missão de triagem de lixo">
-          Filter <code>hub.wasteRecords</code> by <code>userId</code>.
-        </ProfileSlot>
+        <BinsLoggedList />
         <ProfileSlot title="My missions" owner="Margarida" task="Tracking de participação em trocas e missões pessoais" />
       </main>
     </div>
