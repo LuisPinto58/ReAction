@@ -37,15 +37,13 @@ export default {
     name: 'BinsLoggedList',
     components: { AppIcon },
     computed: {
-        ...mapState(useUsersStore, ['currentUser']),
-        ...mapState(useHubStore, ['wasteRecords', 'monthWasteRecords', 'hubZones']),
+        ...mapState(useUsersStore, ['myMonthBins', 'myMonthKg']),
+        ...mapState(useHubStore, ['wasteRecords', 'hubZones']),
         myBins() {
-            return this.monthWasteRecords
-                .filter((r) => r.userId === this.currentUser.id)
-                .sort((a, b) => b.date.localeCompare(a.date))
+            return [...this.myMonthBins].sort((a, b) => b.date.localeCompare(a.date))
         },
         totalKgLabel() {
-            return this.myBins.reduce((sum, bin) => sum + wasteWeightKg(bin), 0).toFixed(1)
+            return this.myMonthKg.toFixed(1)
         },
         heatZones() {
             return getHeatMapZones(this.hubZones, this.wasteRecords)

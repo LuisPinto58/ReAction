@@ -14,7 +14,8 @@
       <div class="row">
         <!-- Litros escritos à mão (o "L" fica dentro do campo) -->
         <FormField input-id="add-bin-liters" label="Bin volume" :error="errors.liters">
-          <input id="add-bin-liters" v-model="form.liters" type="number" min="1" inputmode="decimal" placeholder="e.g. 120" />
+          <input id="add-bin-liters" ref="liters" v-model="form.liters" type="number" min="1" inputmode="decimal"
+            placeholder="e.g. 120" />
           <span class="unit">L</span>
         </FormField>
 
@@ -121,6 +122,11 @@ export default {
       this.successMessage = `Bin logged · ${formatKg(record.weightKg)} in Zone ${zone.id} · ${zone.name}.`
       this.form = emptyForm()
       this.$emit('added', record)
+    },
+
+    focusLiters() {
+      this.$refs.liters.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      this.$refs.liters.focus({ preventScroll: true })
     },
   },
 }
