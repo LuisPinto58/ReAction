@@ -10,13 +10,14 @@ import { useHubStore } from '@/stores/hub'
 import { useExchangesStore } from '@/stores/exchanges'
 import { LANDING_URL } from '@/config'
 import BinsLoggedList from '@/components/BinsLoggedList.vue'
+import MonthlyMissionCard from '@/components/MonthlyMissionCard.vue'
 
 export default {
   name: 'ProfileView',
   data() {
     return { starUrl }
   },
-  components: { AppNavbar, ProfileSlot, AddBinForm, BinsLoggedList },
+  components: { AppNavbar, ProfileSlot, AddBinForm, BinsLoggedList, MonthlyMissionCard },
   computed: {
     ...mapState(useUsersStore, ['currentUser', 'isUserAdmin']),
     ...mapState(useHubStore, ['startups']),
@@ -75,6 +76,10 @@ export default {
       this.signOut()
       this.$router.push(LANDING_URL)
     },
+
+    focusAddBin() {
+      this.$refs.addBinForm.focusLiters()
+    },
   },
 }
 </script>
@@ -111,7 +116,8 @@ export default {
           <button type="button" class="logout" @click="logout">Log out</button>
         </section>
 
-        <ProfileSlot title="Individual participation" owner="Margarida" task="Tracking de participação em trocas e missões pessoais" tone="mint" />
+        <ProfileSlot title="Individual participation" owner="Margarida"
+          task="Tracking de participação em trocas e missões pessoais" tone="mint" />
         <section class="earned-badges" aria-labelledby="earned-badges-title">
           <h2 id="earned-badges-title">Earned badges</h2>
           <ul v-if="earnedBadges.length" class="earned-badges__list">
@@ -124,13 +130,14 @@ export default {
           </ul>
           <p v-else class="earned-badges__empty">No badges earned yet.</p>
         </section>
-        <ProfileSlot title="Monthly mission · Waste sorting" owner="Lara" task="Missão de triagem de lixo" tone="dark" />
+        <MonthlyMissionCard @add-bin="focusAddBin" />
       </aside>
 
       <main class="right">
-        <AddBinForm id="add-bin" :initial-zone-id="addBinZoneId" />
+        <AddBinForm id="add-bin" ref="addBinForm" :initial-zone-id="addBinZoneId" />
         <BinsLoggedList />
-        <ProfileSlot title="My missions" owner="Margarida" task="Tracking de participação em trocas e missões pessoais" />
+        <ProfileSlot title="My missions" owner="Margarida"
+          task="Tracking de participação em trocas e missões pessoais" />
       </main>
     </div>
   </div>
@@ -362,6 +369,7 @@ export default {
   .content {
     flex-direction: column;
   }
+
   .left {
     width: 100%;
   }

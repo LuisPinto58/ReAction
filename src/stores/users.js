@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { useHubStore } from './hub'
 import { load, save } from './persist'
 import { localDate } from '@/data/dates'
+import { wasteWeightKg } from '@/data/metrics'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 export const MIN_PASSWORD_LENGTH = 8
@@ -39,6 +40,16 @@ export const useUsersStore = defineStore('users', {
     isUserLogged: (state) => state.currentUser !== null,
     isUserAdmin: (state) => !!state.currentUser && state.currentUser.role === 'admin',
     collaboratorsCount: (state) => state.users.filter((u) => u.role === 'user').length,
+    // contentores que o utilizador com login registou este mês
+    myMonthBins() {
+      if (!this.currentUser) return []
+      return useHubStore().monthWasteRecords.filter((r) => r.userId === this.currentUser.id)
+    },
+    // kg que o utilizador com login registou este mês
+    myMonthKg() {
+      return this.myMonthBins.reduce((sum, bin) => sum + wasteWeightKg(bin), 0)
+    },
+
   },
   actions: {
     isValidEmail(email) {
