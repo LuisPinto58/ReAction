@@ -6,6 +6,7 @@ import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import AppNavbar from '@/components/AppNavbar.vue'
 import ProfileSlot from '@/components/ProfileSlot.vue'
+import ParticipationCard from '@/components/ParticipationCard.vue'
 import { useUsersStore } from '@/stores/users'
 import { useHubStore } from '@/stores/hub'
 
@@ -73,7 +74,7 @@ function logout() {
           <button type="button" class="logout" @click="logout">Log out</button>
         </section>
 
-        <ProfileSlot title="Individual participation" owner="Margarida" task="Tracking de participação em trocas e missões pessoais" tone="mint" />
+        <ParticipationCard :user-id="user.id" />
         <ProfileSlot title="Earned badges" owner="Margarida" task="Tracking de participação em trocas e missões pessoais" tone="dark" />
         <ProfileSlot title="Monthly mission · Waste sorting" owner="Lara" task="Missão de triagem de lixo" tone="dark" />
       </aside>
