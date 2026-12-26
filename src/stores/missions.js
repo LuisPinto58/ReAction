@@ -1,5 +1,4 @@
-// Guarda as propostas, os votos, as inscrições e as conclusões. Os estados (Scheduled, Ongoing, Closed)
-// NÃO se guardam: são calculados a partir da hora atual (missionStatus)
+//Guarda as propostas, os votos, as inscrições e as conclusões. 
 import { defineStore } from 'pinia'
 import { load, save } from './persist'
 import { localDate } from '@/data/dates'
@@ -22,12 +21,6 @@ import { useHubStore } from './hub'
 import { useStoryletsStore, registerStoryletHandler } from './storylets'
 
 const STORAGE_KEY = 'missions-v1'
-
-//botão "Sign me up": inscreve o utilizador atual na missão do pop-up
-registerStoryletHandler('joinMission', (ctx) => {
-  const user = useUsersStore().currentUser
-  if (user) useMissionsStore().joinMission(ctx.missionId, user.id)
-})
 
 function buildSeed(now = new Date()) {
   const thisMonday = startOfWeek(now)
@@ -65,7 +58,7 @@ function buildSeed(now = new Date()) {
       weekProposed: weekOf(-2), selected: true, code: '7754', demoAuthor: { name: 'Inês', startupId: 3 },
     }),
 
-    // Top 3 desta semana
+    // Top 3 desta semana (votado na semana passada)
     mission(4, {
       title: 'Bike-to-work week', maxPeople: 30, zoneId: 'E',
       description: 'Leave the car at home and ride to the hub all week.',
@@ -85,7 +78,7 @@ function buildSeed(now = new Date()) {
       weekProposed: weekOf(-1), selected: true, code: '9013', demoAuthor: { name: 'João', startupId: 4 },
     }),
 
-    // Propostas em votação esta semana
+    // Propostas em votação esta semana (realizam-se na semana seguinte)
     mission(7, {
       title: 'Plastic-free Friday', maxPeople: 20, zoneId: null,
       start: at(mondayOf(1), 4, '00:00'), end: at(mondayOf(1), 4, '23:59'),
@@ -145,6 +138,14 @@ function buildSeed(now = new Date()) {
 }
 
 function initialState() {
+  // S02 · botão "Sign me up": inscreve o utilizador atual na missão do pop-up.
+  // Regista-se aqui (quando a store é usada pela 1.ª vez) e não no topo do ficheiro, porque as stores
+  // importam-se umas às outras (users ↔ missions ↔ storylets) e no topo o storylets ainda não está pronto.
+  registerStoryletHandler('joinMission', (ctx) => {
+    const user = useUsersStore().currentUser
+    if (user) useMissionsStore().joinMission(ctx.missionId, user.id)
+  })
+
   const saved = load(STORAGE_KEY, null)
   if (saved) return saved
   const seed = buildSeed()
@@ -163,7 +164,6 @@ export const useMissionsStore = defineStore('missions', {
 
     getMissionById: (state) => (missionId) => state.communityMissions.find((m) => m.id === missionId),
 
-    // ---------- Votos e inscrições ----------
     votesCount: (state) => (missionId) => state.missionVotes.filter((v) => v.missionId === missionId).length,
     hasVoted: (state) => (missionId, userId) =>
       state.missionVotes.some((v) => v.missionId === missionId && v.userId === userId),
@@ -173,8 +173,7 @@ export const useMissionsStore = defineStore('missions', {
     hasCompleted: (state) => (missionId, userId) =>
       state.missionCompletions.some((c) => c.missionId === missionId && c.userId === userId),
 
-    // ---------- Listas da página ----------
-    /** Propostas da semana atual, ordenadas pelos votos (Live results) */
+    //Propostas da semana atual, ordenadas pelos votos
     votingMissions() {
       return (now = new Date()) =>
         sortByVotes(
@@ -182,7 +181,7 @@ export const useMissionsStore = defineStore('missions', {
           this.votesCount,
         )
     },
-    /** Top 3 que se realiza esta semana (escolhido na votação da semana passada) */
+    //Top 3 que se realiza na semana atual
     topThree() {
       return (now = new Date()) => {
         const lastWeek = weekKey(addDays(now, -7))
@@ -193,15 +192,15 @@ export const useMissionsStore = defineStore('missions', {
       }
     },
 
-    // ---------- Estados ----------
-    /** Estado da missão (guia: é um getter, calculado pela hora): 'scheduled' | 'ongoing' | 'closed' */
+    //Estado da missão
     missionStatus() {
       return (missionId, now = new Date()) => {
         const mission = this.getMissionById(missionId)
         return mission ? missionStatus(mission, now) : null
       }
     },
-    /** Estado do participante (para o "My missions" do Perfil): 'signed_up' | 'completed' | 'not_completed' | null */
+
+    //Estado no perfil
     participantStatus() {
       return (missionId, userId, now = new Date()) => {
         if (this.hasCompleted(missionId, userId)) return 'completed'
@@ -210,19 +209,27 @@ export const useMissionsStore = defineStore('missions', {
       }
     },
 
-    // ---------- Contagens para a participação (módulo 5 · Contagem única e módulo 6) ----------
-    /** Missões concluídas no mês = top 3 concluídas no mês + 1 se registou um contentor na Triagem */
     missionsDoneThisMonth() {
       return (userId, now = new Date()) => {
-        const month = localDate(now).slice(0, 7)
-        const missions = this.missionCompletions.filter(
-          (c) => c.userId === userId && c.completedAt.slice(0, 7) === month,
+        const month = localDate(now).slice(0, 7) // 'YYYY-MM': só conta o mês atual
+
+        // missões do top 3 concluídas este mês
+        const topMissionsDone = this.missionCompletions.filter(
+          (c) =>
+            c.userId === userId &&
+            c.completedAt.slice(0, 7) === month &&
+            this.getMissionById(c.missionId)?.selected,
         ).length
-        const sorted = useHubStore().wasteRecords.some((r) => r.userId === userId && r.date.slice(0, 7) === month)
-        return missions + (sorted ? 1 : 0)
+
+        // Triagem: +1 se registou pelo menos 1 contentor este mês
+        const sortedThisMonth = useHubStore().wasteRecords.some(
+          (r) => r.userId === userId && r.date.slice(0, 7) === month,
+        )
+
+        return topMissionsDone + (sortedThisMonth ? 1 : 0)
       }
     },
-    /** "Missions done" desde a entrada no hub (a Triagem conta 1 por mês). Dá o badge Mission Enthusiast aos 3. */
+  
     missionsDoneTotal() {
       return (userId) => {
         const missions = this.missionCompletions.filter((c) => c.userId === userId).length
@@ -235,26 +242,22 @@ export const useMissionsStore = defineStore('missions', {
       }
     },
 
-    // ---------- Propostas ----------
-    /** Tem o badge «Mission Enthusiast»? (3 missões concluídas; como o total nunca desce, o badge é permanente) */
+    // Propor missões
     hasMissionEnthusiast() {
       return (userId) => this.missionsDoneTotal(userId) >= 3
     },
-    /** Pode propor? Gestor, ou colaborador com o badge */
+    
     canPropose() {
       return (user) => !!user && (user.role === 'admin' || this.hasMissionEnthusiast(user.id))
     },
-    /** Já fez a proposta desta semana? (1 por pessoa por semana, também para o gestor) */
+   
     hasProposedThisWeek: (state) => (userId, now = new Date()) =>
       state.communityMissions.some((m) => m.authorId === userId && m.weekProposed === weekKey(now)),
   },
 
   actions: {
-    /**
-     * Fecho da votação (domingo às 23:59). Não há servidor para o fazer à hora certa,
-     * por isso a página chama esta ação ao abrir: as semanas já terminadas que ainda não têm
-     * top 3 ficam com as 3 mais votadas como selected: true e um código de 4 dígitos.
-     */
+    //Fecho da votação (domingo às 23:59)
+    //top 3 ficam com as 3 mais votadas como selected: true e um código de 4 dígitos.
     closeVoting(now = new Date()) {
       const currentWeek = weekKey(now)
       const pastWeeks = new Set(
@@ -275,10 +278,7 @@ export const useMissionsStore = defineStore('missions', {
       if (changed) this.persist()
     },
 
-    /**
-     * Propor uma missão (formulário "Propose a mission").
-     * Devolve { ok: true, mission } ou { ok: false, errors: { campo: mensagem } }.
-     */
+    //criar uma missão, verificar se tem o badge para a puder fazer
     createMission({ title, description, photo, maxPeople, start, zoneId }, now = new Date()) {
       const user = useUsersStore().currentUser
       const errors = {}
@@ -315,7 +315,7 @@ export const useMissionsStore = defineStore('missions', {
       return { ok: true, mission }
     },
 
-    /** Votar: 1 voto por pessoa em cada proposta, e só nas propostas da semana atual */
+    //Votar: 1 voto por pessoa em cada proposta, e só nas propostas da semana atual//
     voteMission(missionId, userId, now = new Date()) {
       const mission = this.getMissionById(missionId)
       if (!mission || mission.weekProposed !== weekKey(now)) return false
@@ -325,7 +325,7 @@ export const useMissionsStore = defineStore('missions', {
       return true
     },
 
-    /** Inscrever: só no top 3, com vagas e antes de a missão encerrar. Não conta como participação. */
+    //Inscrever: só no top 3, com vagas e antes de a missão encerrar. Não conta como participação.//
     joinMission(missionId, userId, now = new Date()) {
       const mission = this.getMissionById(missionId)
       if (!mission?.selected) return false
@@ -337,11 +337,6 @@ export const useMissionsStore = defineStore('missions', {
       return true
     },
 
-    /**
-     * Concluir com o código (botão Complete no Perfil → modal "Mission code").
-     * Devolve { ok: true, doneThisMonth, rate } para o modal "Mission completed!",
-     * ou { ok: false, message } para o estado "Mission code · Wrong code".
-     */
     completeMission(missionId, code, now = new Date()) {
       const user = useUsersStore().currentUser
       const mission = this.getMissionById(missionId)
@@ -358,7 +353,7 @@ export const useMissionsStore = defineStore('missions', {
       this.missionCompletions.push({ missionId, userId: user.id, completedAt: toLocalDateTime(now) })
       this.persist()
 
-      // S03 · ao chegar às 3 missões concluídas, a Re anuncia o badge Mission Enthusiast
+      // ao chegar às 3 missões concluídas, a Re anuncia o badge Mission Enthusiast
       if (this.missionsDoneTotal(user.id) === 3) useStoryletsStore().showStorylet('S03')
 
       const doneThisMonth = this.missionsDoneThisMonth(user.id, now)
