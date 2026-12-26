@@ -118,8 +118,6 @@ export default {
         </section>
 
         <ParticipationCard :user-id="user.id" />
-        <ProfileSlot title="Earned badges" owner="Margarida" task="Tracking de participação em trocas e missões pessoais" tone="dark" />
-        <ProfileSlot title="Monthly mission · Waste sorting" owner="Lara" task="Missão de triagem de lixo" tone="dark" />
         <section class="earned-badges" aria-labelledby="earned-badges-title">
           <h2 id="earned-badges-title">Earned badges</h2>
           <ul v-if="earnedBadges.length" class="earned-badges__list">
