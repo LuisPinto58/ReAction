@@ -1,6 +1,6 @@
-// Datas no fuso horário do utilizador (e não em UTC, como faz toISOString()).
+// Datas no fuso horário local (toISOString() usa UTC)
 
-/** Data local de hoje no formato YYYY-MM-DD, para campos type="date" e para guardar registos */
+// Hoje em YYYY-MM-DD
 export function localDate(date = new Date()) {
   const y = date.getFullYear()
   const m = String(date.getMonth() + 1).padStart(2, '0')
@@ -8,10 +8,7 @@ export function localDate(date = new Date()) {
   return `${y}-${m}-${d}`
 }
 
-/**
- * Converte uma data guardada como "YYYY-MM-DD" num Date à meia-noite LOCAL.
- * (new Date('YYYY-MM-DD') lê a data como meia-noite em UTC, o que mostra o dia anterior a oeste de UTC.)
- */
+// "YYYY-MM-DD" → Date à meia-noite local (new Date() leria em UTC)
 export function parseLocalDate(value) {
   const [y, m, d] = String(value).split('-').map(Number)
   return new Date(y, m - 1, d)

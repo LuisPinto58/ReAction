@@ -1,13 +1,5 @@
-// Store dos storylets: decide QUANDO a Re aparece, a QUEM, e o que acontece em cada escolha.
-// Os textos e as escolhas estão em src/data/storylets.js.
-//
-// Como outras features disparam um storylet (ex.: Mapa de Calor, Missões):
-//   import { useStoryletsStore } from '@/stores/storylets'
-//   useStoryletsStore().showStorylet('S01', { zoneId: 'D', zoneName: 'Labs', sortingRate: 31 })
-//
-// Como ligar uma escolha do tipo 'handler' (ex.: S02 · "Sign me up"):
-//   import { registerStoryletHandler } from '@/stores/storylets'
-//   registerStoryletHandler('joinMission', (ctx) => missions.join(ctx.missionId))
+// Mostrar um storylet:  useStoryletsStore().showStorylet('S01', { zoneId: 'D', zoneName: 'Labs', sortingRate: 31 })
+// Ligar uma ação:       registerStoryletHandler('joinMission', (ctx) => ...)
 import { defineStore } from 'pinia'
 import { STORYLETS, resolveText } from '@/data/storylets'
 import { load, save } from './persist'
@@ -25,12 +17,11 @@ export function registerStoryletHandler(name, fn) {
 
 const monthKey = () => localDate().slice(0, 7) // 'YYYY-MM'
 
-/** 1560 → "1 560" (como no Figma) */
+// 1560 → "1 560"
 export function formatKg(value) {
   return String(Math.round(value)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')
 }
 
-/** Chave que diz se um storylet já foi visto, segundo a regra de frequência */
 function seenKey(storylet, ctx) {
   switch (storylet.frequency) {
     case 'oncePerMonth':
@@ -55,14 +46,14 @@ function matchesAudience(storylet, user) {
 
 export const useStoryletsStore = defineStore('storylets', {
   state: () => ({
-    // seenStorylets[userId] = ['S06:2026-12', 'S05', ...]  (Guia de programação · stores)
+    // seenStorylets[userId] = ['S06:2026-12', 'S05', ...]
     seenStorylets: {},
-    // mensagens que o gestor enviou a todos (S04 e S06 · opção 1)
+    // mensagens do gestor para todos (S04 e S06)
     broadcasts: [],
-    // registo das escolhas feitas (útil para métricas/relatório)
+    // escolhas feitas
     history: [],
     ...load(STORAGE_KEY, {}),
-    activeStorylet: null, // { storylet, ctx, key } — só um de cada vez
+    activeStorylet: null, // { storylet, ctx, key }
     queue: [],
   }),
 
@@ -99,7 +90,6 @@ export const useStoryletsStore = defineStore('storylets', {
       return list.includes(seenKey(storylet, ctx))
     },
 
-    /** Pode este storylet aparecer agora ao utilizador atual? */
     canShow(storyletId, ctx = {}) {
       const storylet = STORYLETS[storyletId]
       if (!storylet) return false
@@ -109,7 +99,7 @@ export const useStoryletsStore = defineStore('storylets', {
       return !queued && !this.hasSeen(storyletId, ctx)
     },
 
-    /** Mostra um storylet (ou põe-no na fila, se já houver um aberto). Devolve true se entrou. */
+    // Mostra o storylet ou põe-no na fila. Devolve true se entrou.
     showStorylet(storyletId, ctx = {}) {
       if (!this.canShow(storyletId, ctx)) return false
       const storylet = STORYLETS[storyletId]
@@ -130,12 +120,11 @@ export const useStoryletsStore = defineStore('storylets', {
       this.activeStorylet = this.queue.shift() || null
     },
 
-    /** Fecha o storylet aberto sem escolha (fica por ver, volta a aparecer) e passa ao seguinte */
+    // Fecha sem escolha (volta a aparecer mais tarde)
     closeStorylet() {
       this.next()
     },
 
-    /** O utilizador carregou numa das escolhas */
     async choose(choiceId) {
       if (!this.activeStorylet) return
       const { storylet, ctx, key } = this.activeStorylet
@@ -145,7 +134,7 @@ export const useStoryletsStore = defineStore('storylets', {
       await this.runChoice(storylet, ctx, key, choice)
     },
 
-    /** Escolha feita num storylet que aparece dentro da página (S05, layout 'banner') */
+    // Para o S05, que aparece dentro da página
     async chooseInline(storyletId, choiceId, ctx = {}) {
       const storylet = STORYLETS[storyletId]
       const choice = storylet?.choices.find((c) => c.id === choiceId)
@@ -164,9 +153,9 @@ export const useStoryletsStore = defineStore('storylets', {
       } else if (action.type === 'handler') {
         handlers[action.name]?.(ctx)
       } else if (action.type === 'navigate') {
-        // import dinâmico para evitar dependência circular router ↔ stores
+        // import dinâmico para evitar dependência circular
         const { default: router } = await import('@/router')
-        // Rotas de colegas ainda por fazer (missions, map): só fecha o pop-up
+        // se a rota ainda não existir, só fecha
         if (router.hasRoute(action.to)) {
           const query = typeof action.query === 'function' ? action.query(ctx) : action.query
           router.push({ name: action.to, query })
@@ -174,7 +163,6 @@ export const useStoryletsStore = defineStore('storylets', {
       }
     },
 
-    /** O gestor envia a mensagem da Re para todos os colaboradores */
     broadcast(storyletId, ctx = {}) {
       const hub = useHubStore()
       this.broadcasts.push({
@@ -186,7 +174,7 @@ export const useStoryletsStore = defineStore('storylets', {
       this.persist()
     },
 
-    /** Verifica os gatilhos automáticos. Chamado no App.vue ao mudar de página ou de dados. */
+    // Gatilhos automáticos (chamado no App.vue)
     checkTriggers() {
       const users = useUsersStore()
       const user = users.currentUser
@@ -194,11 +182,11 @@ export const useStoryletsStore = defineStore('storylets', {
       const hub = useHubStore()
 
       if (users.isUserAdmin) {
-        // S07 · primeiro acesso do gestor no mês
+        // S07: primeiro acesso do mês
         this.showStorylet('S07', {
           monthName: new Date().toLocaleString('en-GB', { month: 'long' }),
         })
-        // S06 · aterro a ≥ 75% da capacidade mensal
+        // S06: aterro ≥ 75%
         if (hub.landfillOccupancy >= FINE_RISK_THRESHOLD) {
           this.showStorylet('S06', {
             occupancy: Math.round(hub.landfillOccupancy),
@@ -206,17 +194,16 @@ export const useStoryletsStore = defineStore('storylets', {
             capacityLabel: formatKg(hub.hubConfig.landfillCapacity),
           })
         }
-        // S04 · meta de desvio do mês atingida
+        // S04: meta de desvio atingida
         if (hub.diversionGoalReached) this.showStorylet('S04')
       } else {
-        // Mensagens do gestor (S04/S06 partilhados) deste mês
+        // mensagens do gestor deste mês
         this.broadcasts
           .filter((b) => b.date.slice(0, 7) === monthKey())
           .forEach((b) => this.showStorylet(b.storylet, { ...b.ctx, broadcastId: b.id }))
       }
     },
 
-    /** Ao sair da conta, fecha o que estiver aberto */
     reset() {
       this.activeStorylet = null
       this.queue = []

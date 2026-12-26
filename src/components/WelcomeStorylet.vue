@@ -1,14 +1,26 @@
-<script setup>
-// S05 · Welcome mission (Figma 409:2774): cartão dentro da página, só no primeiro acesso do colaborador.
-import { computed } from 'vue'
+<script>
+// S05 · cartão de boas-vindas
+import { mapActions } from 'pinia'
 import { STORYLETS } from '@/data/storylets'
 import { useStoryletsStore } from '@/stores/storylets'
 import ReMascot from './ReMascot.vue'
 
-const storylets = useStoryletsStore()
-const s05 = STORYLETS.S05
-// TODO (Margarida · Missões): esconder também quando o colaborador já tiver concluído uma missão
-const visible = computed(() => storylets.canShow('S05'))
+export default {
+  name: 'WelcomeStorylet',
+  components: { ReMascot },
+  data() {
+    return { s05: STORYLETS.S05 }
+  },
+  computed: {
+    // TODO (Margarida): esconder depois da 1.ª missão
+    visible() {
+      return this.canShow('S05')
+    },
+  },
+  methods: {
+    ...mapActions(useStoryletsStore, ['canShow', 'chooseInline']),
+  },
+}
 </script>
 
 <template>
@@ -34,7 +46,7 @@ const visible = computed(() => storylets.canShow('S05'))
           type="button"
           class="choice"
           :class="{ primary: choice.primary }"
-          @click="storylets.chooseInline('S05', choice.id)"
+          @click="chooseInline('S05', choice.id)"
         >
           {{ choice.label }}
         </button>

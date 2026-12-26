@@ -40,6 +40,7 @@ import HeatMap from '@/components/HeatMap.vue';
 import ZoneDetail from '@/components/ZoneDetail.vue';
 import AppNavbar from '@/components/AppNavbar.vue';
 import { useHubStore } from '@/stores/hub';
+import { useStoryletsStore } from '@/stores/storylets';
 import { getHeatMapZones } from '@/data/heatMap';
 
 export default {
@@ -53,10 +54,28 @@ export default {
         //zona de detalhes selecionada inicialmente é a zona B, sendo central no mapa
         return {
             hub: useHubStore(),
+            storylets: useStoryletsStore(),
             selectedZoneId: 'B'
         };
     },
+    mounted() {
+        this.showCriticalZoneStorylet();
+    },
     methods: {
+        showCriticalZoneStorylet() {
+            const zones = getHeatMapZones(this.hub.hubZones, this.hub.wasteRecords);
+
+            for (const zone of zones) {
+                if (!zone.hasData || zone.sortingRate >= 40) continue;
+
+                const shown = this.storylets.showStorylet('S01', {
+                    zoneId: zone.id,
+                    zoneName: zone.name,
+                    sortingRate: Math.round(zone.sortingRate)
+                });
+                if (shown) return;
+            }
+        },
         // Conta zonas críticas (>40%), verificando primeiro se a zona tem dados
         getCriticalZoneCount() {
             return getHeatMapZones(this.hub.hubZones, this.hub.wasteRecords)

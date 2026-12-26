@@ -1,6 +1,8 @@
 import { defineStore } from 'pinia'
 import { useHubStore } from './hub'
 import { load, save } from './persist'
+import { localDate } from '@/data/dates'
+import { wasteWeightKg } from '@/data/metrics'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 export const MIN_PASSWORD_LENGTH = 8
@@ -13,6 +15,7 @@ const defaultUsers = [
     password: 'user123',
     role: 'user',
     startupId: 1,
+    joinedAt: '2026-11-01',
   },
   {
     id: 2,
@@ -21,13 +24,15 @@ const defaultUsers = [
     password: 'admin123',
     role: 'admin',
     startupId: null,
+    joinedAt: '2026-11-01',
   },
 ]
 
 export const useUsersStore = defineStore('users', {
   state: () => ({
     currentUser: load('currentUser', null),
-    users: load('users', defaultUsers),
+    // joinedAt é usado no ranking; contas antigas sem data ficam com a dos utilizadores de exemplo
+    users: load('users', defaultUsers).map((u) => (u.joinedAt ? u : { ...u, joinedAt: '2026-11-01' })),
   }),
   getters: {
     getCurrentUser: (state) => state.currentUser,
@@ -35,6 +40,16 @@ export const useUsersStore = defineStore('users', {
     isUserLogged: (state) => state.currentUser !== null,
     isUserAdmin: (state) => !!state.currentUser && state.currentUser.role === 'admin',
     collaboratorsCount: (state) => state.users.filter((u) => u.role === 'user').length,
+    // contentores que o utilizador com login registou este mês
+    myMonthBins() {
+      if (!this.currentUser) return []
+      return useHubStore().monthWasteRecords.filter((r) => r.userId === this.currentUser.id)
+    },
+    // kg que o utilizador com login registou este mês
+    myMonthKg() {
+      return this.myMonthBins.reduce((sum, bin) => sum + wasteWeightKg(bin), 0)
+    },
+
   },
   actions: {
     isValidEmail(email) {
@@ -45,10 +60,7 @@ export const useUsersStore = defineStore('users', {
       return this.users.find((u) => u.email.toLowerCase() === email.trim().toLowerCase())
     },
 
-    /**
-     * Login com email + password (frames "Login", "Login · Invalid email", "Login · Incorrect password").
-     * O papel (colaborador ou gestor) vem da conta. Devolve { ok: true } ou { ok: false, field, message }.
-     */
+    // Devolve { ok: true } ou { ok: false, field, message }
     login({ email, password }) {
       if (!this.isValidEmail(email)) {
         return { ok: false, field: 'email', message: 'Enter a valid email address, such as name@company.com.' }
@@ -65,10 +77,6 @@ export const useUsersStore = defineStore('users', {
       return { ok: true }
     },
 
-    /**
-     * Registo (frame "Register collaborator" + componente "Registration / PIN by role").
-     * Com "I’m a hub manager" ligado, pede o PIN privado do gestor e cria uma conta de gestor.
-     */
     register({ name, email, password, confirmPassword, asManager = false, pin, startupId }) {
       const hub = useHubStore()
       const errors = {}
@@ -84,7 +92,7 @@ export const useUsersStore = defineStore('users', {
           ? 'Incorrect manager PIN. Check the 6 digits and try again.'
           : 'Incorrect hub PIN. Check the 6 digits and try again.'
       }
-      // O gestor não pertence a nenhuma start-up (GDD, 7.1) — só o colaborador escolhe uma
+      // só o colaborador escolhe start-up
       if (!asManager && !startupId) errors.startupId = 'Select your startup.'
 
       if (Object.keys(errors).length) return { ok: false, errors }
@@ -93,19 +101,17 @@ export const useUsersStore = defineStore('users', {
         id: Math.max(0, ...this.users.map((u) => u.id)) + 1,
         name: name.trim(),
         email: email.trim(),
-        password, // protótipo: guardada em texto simples no localStorage (num backend real seria cifrada)
+        password, // sem backend: fica em texto simples
         role: asManager ? 'admin' : 'user',
         startupId: asManager ? null : Number(startupId),
+        joinedAt: localDate(),
       }
       this.users.push(user)
       this.setCurrentUser(user)
       return { ok: true }
     },
 
-    /**
-     * "Forgot your password" sem backend: confirma a identidade com o PIN do papel da conta
-     * (PIN do hub para colaboradores, PIN privado para gestores) e troca a password.
-     */
+    // Confirma a identidade com o PIN do papel da conta e troca a password
     resetPassword({ email, pin, password, confirmPassword }) {
       const hub = useHubStore()
       const errors = {}
