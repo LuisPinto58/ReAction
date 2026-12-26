@@ -1,4 +1,4 @@
-// Guarda o estado das stores no localStorage, para não se perder ao recarregar a página.
+// Guarda as stores no localStorage
 export function load(key, fallback) {
   try {
     const raw = localStorage.getItem(`reaction:${key}`)
@@ -12,6 +12,6 @@ export function save(key, value) {
   try {
     localStorage.setItem(`reaction:${key}`, JSON.stringify(value))
   } catch {
-    /* sem armazenamento disponível: o estado fica só em memória */
+    /* sem localStorage: fica só em memória */
   }
 }

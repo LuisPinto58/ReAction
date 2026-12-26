@@ -1,7 +1,22 @@
-<script setup>
-// Figma: "Login / Manager access" — interruptor Manager=Off / Manager=On
-const model = defineModel({ type: Boolean, default: false })
-defineProps({ label: { type: String, required: true } })
+<script>
+export default {
+  name: 'ToggleSwitch',
+  props: {
+    modelValue: { type: Boolean, default: false },
+    label: { type: String, required: true },
+  },
+  emits: ['update:modelValue'],
+  computed: {
+    model: {
+      get() {
+        return this.modelValue
+      },
+      set(value) {
+        this.$emit('update:modelValue', value)
+      },
+    },
+  },
+}
 </script>
 
 <template>

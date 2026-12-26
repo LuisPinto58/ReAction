@@ -1,42 +1,87 @@
-<script setup>
-// Figma: frame "Profile" — página de perfil do utilizador (tarefa: Synd Ferreira).
-// Esta página tem a estrutura e o cartão do utilizador. Os outros blocos do Figma pertencem
-// a tarefas de colegas e estão marcados com <ProfileSlot> para cada um encaixar o seu componente.
-import { computed } from 'vue'
-import { useRouter } from 'vue-router'
+<script>
+// Os blocos <ProfileSlot> são das tarefas dos colegas
+import { mapState, mapActions } from 'pinia'
 import AppNavbar from '@/components/AppNavbar.vue'
 import ProfileSlot from '@/components/ProfileSlot.vue'
 import ParticipationCard from '@/components/ParticipationCard.vue'
+import starUrl from '@/assets/img/star.svg'
+import AddBinForm from '@/components/AddBinForm.vue'
 import { useUsersStore } from '@/stores/users'
 import { useHubStore } from '@/stores/hub'
+import { useExchangesStore } from '@/stores/exchanges'
+import { LANDING_URL } from '@/config'
+import BinsLoggedList from '@/components/BinsLoggedList.vue'
+import MonthlyMissionCard from '@/components/MonthlyMissionCard.vue'
 
-const router = useRouter()
-const users = useUsersStore()
-const hub = useHubStore()
+export default {
+  name: 'ProfileView',
+  data() {
+    return { starUrl }
+  },
+  components: { AppNavbar, ProfileSlot, AddBinForm, BinsLoggedList, MonthlyMissionCard },
+  computed: {
+    ...mapState(useUsersStore, ['currentUser', 'isUserAdmin']),
+    ...mapState(useHubStore, ['startups']),
+    ...mapState(useExchangesStore, ['getUserExchangedItemsCount']),
 
-const user = computed(() => users.currentUser)
+    user() {
+      return this.currentUser
+    },
 
-const initials = computed(() =>
-  (user.value?.name ?? '')
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0].toUpperCase())
-    .join(''),
-)
+    initials() {
+      return (this.user?.name ?? '')
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((part) => part[0].toUpperCase())
+        .join('')
+    },
 
-const startup = computed(() => hub.startups.find((s) => s.id === user.value?.startupId))
+    // zona vinda do Mapa de Calor (/profile?zoneId=B)
+    addBinZoneId() {
+      return String(this.$route.query.zoneId ?? '')
+    },
 
-// TODO (Margarida · Tracking de participação / Ranking): substituir pelos valores reais das stores
-const stats = computed(() => [
-  { label: 'Start-up rank', value: null },
-  { label: 'Items swapped', value: null },
-  { label: 'Missions done', value: null },
-])
+    startup() {
+      return this.startups.find((s) => s.id === this.user?.startupId)
+    },
+    //implementar outros badges aqui
+    earnedBadges() {
+      const userId = this.user?.id
+      if (userId == null) return []
 
-function logout() {
-  users.logout()
-  router.push({ name: 'login' })
+      const badgeDefinitions = [
+        {
+          id: 'second-life',
+          name: 'Second Life',
+          earned: this.getUserExchangedItemsCount(userId) > 0,
+        },
+      ]
+
+      return badgeDefinitions.filter((badge) => badge.earned)
+    },
+
+    // TODO (Margarida): valores reais
+    stats() {
+      return [
+        { label: 'Start-up rank', value: null },
+        { label: 'Items swapped', value: this.getUserExchangedItemsCount(this.user?.id) },
+        { label: 'Missions done', value: null },
+      ]
+    },
+  },
+  methods: {
+    ...mapActions(useUsersStore, { signOut: 'logout' }),
+
+    logout() {
+      this.signOut()
+      this.$router.push(LANDING_URL)
+    },
+
+    focusAddBin() {
+      this.$refs.addBinForm.focusLiters()
+    },
+  },
 }
 </script>
 
@@ -45,16 +90,14 @@ function logout() {
     <AppNavbar page="Profile" />
 
     <div class="content">
-      <!-- Coluna esquerda -->
       <aside class="left">
-        <!-- Cartão do utilizador (Synd) -->
         <section class="card user-card">
           <div class="identity">
             <span class="avatar" aria-hidden="true">{{ initials }}</span>
             <div class="identity-text">
               <h1 class="name">{{ user?.name }}</h1>
-              <span v-if="users.isUserAdmin" class="role-badge">Hub manager</span>
-              <!-- TODO (Margarida): mostrar aqui o badge principal do utilizador (ex.: "Mission Enthusiast") -->
+              <span v-if="isUserAdmin" class="role-badge">Hub manager</span>
+              <!-- TODO (Margarida): badge principal -->
               <p class="email">{{ user?.email }}</p>
             </div>
           </div>
@@ -77,17 +120,26 @@ function logout() {
         <ParticipationCard :user-id="user.id" />
         <ProfileSlot title="Earned badges" owner="Margarida" task="Tracking de participação em trocas e missões pessoais" tone="dark" />
         <ProfileSlot title="Monthly mission · Waste sorting" owner="Lara" task="Missão de triagem de lixo" tone="dark" />
+        <section class="earned-badges" aria-labelledby="earned-badges-title">
+          <h2 id="earned-badges-title">Earned badges</h2>
+          <ul v-if="earnedBadges.length" class="earned-badges__list">
+            <li v-for="badge in earnedBadges" :key="badge.id" class="earned-badges__item">
+              <span class="earned-badges__icon" aria-hidden="true">
+                <img :src="starUrl" alt="" />
+              </span>
+              <span>{{ badge.name }}</span>
+            </li>
+          </ul>
+          <p v-else class="earned-badges__empty">No badges earned yet.</p>
+        </section>
+        <MonthlyMissionCard @add-bin="focusAddBin" />
       </aside>
 
-      <!-- Coluna direita -->
       <main class="right">
-        <ProfileSlot title="Add a bin" owner="Lara" task="Missão de triagem de lixo">
-          Use <code>hub.addWasteRecord()</code> and the formulas in <code>src/data/metrics.js</code>.
-        </ProfileSlot>
-        <ProfileSlot title="Bins logged this month" owner="Lara" task="Missão de triagem de lixo">
-          Filter <code>hub.wasteRecords</code> by <code>userId</code>.
-        </ProfileSlot>
-        <ProfileSlot title="My missions" owner="Margarida" task="Tracking de participação em trocas e missões pessoais" />
+        <AddBinForm id="add-bin" ref="addBinForm" :initial-zone-id="addBinZoneId" />
+        <BinsLoggedList />
+        <ProfileSlot title="My missions" owner="Margarida"
+          task="Tracking de participação em trocas e missões pessoais" />
       </main>
     </div>
   </div>
@@ -132,6 +184,62 @@ function logout() {
   border-radius: var(--radius-lg);
   background: var(--color-bg-page);
   box-shadow: var(--shadow-card);
+}
+
+.earned-badges {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-inverse);
+  color: var(--color-text-on-inverse);
+}
+
+.earned-badges h2 {
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.earned-badges__list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.earned-badges__item {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 84px;
+  padding: 16px;
+  border-radius: 24px;
+  background: #00190f;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.earned-badges__icon {
+  display: grid;
+  width: 56px;
+  height: 56px;
+  flex: 0 0 56px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--color-bg-brand);
+}
+
+.earned-badges__icon img {
+  width: 32px;
+  height: 32px;
+}
+
+.earned-badges__empty {
+  color: #d6e0da;
+  font-size: 13px;
 }
 
 /* ---------- Cartão do utilizador ---------- */
@@ -263,6 +371,7 @@ function logout() {
   .content {
     flex-direction: column;
   }
+
   .left {
     width: 100%;
   }

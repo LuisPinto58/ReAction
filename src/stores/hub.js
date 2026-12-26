@@ -13,24 +13,26 @@ import {
   budgetLeft,
   budgetStatus,
   wasteWeightKg,
+  isThisMonth,
 } from '@/data/metrics'
 
-// Chave do localStorage. Mudar a versão apaga os dados antigos guardados no browser.
-const STORAGE_KEY = 'hub-v3'
+// Mudar a versão apaga os dados antigos do browser
+const STORAGE_KEY = 'hub-v4'
 
-// Dados iniciais do hub fictício (Lisbon Green Hub).
-// Os registos de contentores e despesas de exemplo dão os números do Figma:
-// aterro 71%, desvio 64%, carbono 0.64 t, €7,850 gastos de €12,400.
+// Os dados de exemplo ficam sempre no mês atual (os indicadores só contam este mês)
+const thisMonth = (day) => `${localDate().slice(0, 7)}-${String(day).padStart(2, '0')}`
+
+// Dados de exemplo: aterro 71%, desvio 64%, carbono 0.64 t, €7,850 gastos de €12,400
 const defaultHub = {
   name: 'Lisbon Green Hub',
-  collaboratorPin: '123456', // PIN partilhado com os colaboradores
-  managerPin: '654321', // PIN privado do gestor
+  collaboratorPin: '123456',
+  managerPin: '654321',
   setupComplete: false,
   hubConfig: {
-    monthlyBudget: 12400, // Budget financeiro (€)
-    landfillCapacity: 2000, // Quota máxima mensal do aterro (kg)
-    diversionGoal: 70, // Meta mensal de taxa de desvio (%)
-    population: 119, // População total do hub
+    monthlyBudget: 12400, // €
+    landfillCapacity: 2000, // kg por mês
+    diversionGoal: 70, // %
+    population: 119,
     rankingReward: '',
   },
   startups: [
@@ -52,33 +54,33 @@ const defaultHub = {
     { id: 'F', name: 'Garden' },
     { id: 'G', name: 'Loading Dock' },
   ],
-  // Registos de contentores: { type ('recyclable' | 'general'), capacity (L), quantity, zoneId, userId, date }
-  // O peso é calculado: densidade × capacidade × quantidade (ver src/data/metrics.js)
+  // type: 'recyclable' | 'general' · liters = litros do contentor
+  // Os ids 1001+ são colaboradores fictícios (o resto do hub); o utilizador 1 tem dois registos
   wasteRecords: [
-    { id: 1, type: 'general', capacity: 240, quantity: 15, zoneId: 'C', userId: 1, date: '2026-12-02' },
-    { id: 2, type: 'general', capacity: 240, quantity: 10, zoneId: 'B', userId: 1, date: '2026-12-04' },
-    { id: 3, type: 'general', capacity: 240, quantity: 4, zoneId: 'E', userId: 1, date: '2026-12-05' },
-    { id: 4, type: 'general', capacity: 120, quantity: 1, zoneId: 'D', userId: 1, date: '2026-12-06' },
-    { id: 5, type: 'recyclable', capacity: 240, quantity: 20, zoneId: 'B', userId: 1, date: '2026-12-07' },
-    { id: 6, type: 'recyclable', capacity: 240, quantity: 20, zoneId: 'C', userId: 1, date: '2026-12-08' },
-    { id: 7, type: 'recyclable', capacity: 240, quantity: 10, zoneId: 'A', userId: 1, date: '2026-12-09' },
-    { id: 8, type: 'recyclable', capacity: 240, quantity: 8, zoneId: 'D', userId: 1, date: '2026-12-10' },
-    { id: 9, type: 'recyclable', capacity: 60, quantity: 6, zoneId: 'B', userId: 1, date: '2026-12-11' },
+    { id: 1, type: 'general', liters: 3600, zoneId: 'C', userId: 1001, date: thisMonth(2) },
+    { id: 2, type: 'general', liters: 2400, zoneId: 'B', userId: 1002, date: thisMonth(4) },
+    { id: 3, type: 'general', liters: 960, zoneId: 'E', userId: 1003, date: thisMonth(5) },
+    { id: 4, type: 'general', liters: 120, zoneId: 'D', userId: 1, date: thisMonth(6) },
+    { id: 5, type: 'recyclable', liters: 4800, zoneId: 'B', userId: 1001, date: thisMonth(7) },
+    { id: 6, type: 'recyclable', liters: 4800, zoneId: 'C', userId: 1002, date: thisMonth(8) },
+    { id: 7, type: 'recyclable', liters: 2400, zoneId: 'A', userId: 1003, date: thisMonth(9) },
+    { id: 8, type: 'recyclable', liters: 1920, zoneId: 'D', userId: 1004, date: thisMonth(10) },
+    { id: 9, type: 'recyclable', liters: 120, zoneId: 'B', userId: 1004, date: thisMonth(11) },
+    { id: 10, type: 'recyclable', liters: 240, zoneId: 'B', userId: 1, date: thisMonth(11) },
   ],
-  // Despesas: { amount (€), description, date }
   operationalExpenses: [
-    { id: 1, description: 'Waste collection service', amount: 2400, date: '2026-12-03' },
-    { id: 2, description: 'Recycling bins (x12)', amount: 1150, date: '2026-12-05' },
-    { id: 3, description: 'Bin maintenance', amount: 600, date: '2026-12-10' },
-    { id: 4, description: 'Zero-waste week campaign', amount: 1500, date: '2026-12-11' },
-    { id: 5, description: 'Municipal waste invoice', amount: 2200, date: '2026-12-12' },
+    { id: 1, description: 'Waste collection service', amount: 2400, date: thisMonth(3) },
+    { id: 2, description: 'Recycling bins (x12)', amount: 1150, date: thisMonth(5) },
+    { id: 3, description: 'Bin maintenance', amount: 600, date: thisMonth(10) },
+    { id: 4, description: 'Zero-waste week campaign', amount: 1500, date: thisMonth(11) },
+    { id: 5, description: 'Municipal waste invoice', amount: 2200, date: thisMonth(12) },
   ],
   badges: [{ id: 1, name: 'Landfill Guardians', description: 'The hub reached its monthly diversion goal.' }],
   startupRanking: [],
 }
 
 export const useHubStore = defineStore('hub', {
-  // Junta os dados guardados aos iniciais, para campos novos aparecerem mesmo com dados antigos no browser
+  // junta os dados guardados aos iniciais (para campos novos aparecerem)
   state: () => ({ ...structuredClone(defaultHub), ...load(STORAGE_KEY, {}) }),
   getters: {
     getHubConfig: (state) => state.hubConfig,
@@ -88,8 +90,14 @@ export const useHubStore = defineStore('hub', {
     getStartupRanking: (state) => state.startupRanking,
     getStartups: (state) => state.startups,
 
+    // ---------- Só o mês atual ----------
+    monthWasteRecords: (state) => state.wasteRecords.filter((r) => isThisMonth(r.date)),
+    monthExpenses: (state) => state.operationalExpenses.filter((e) => isThisMonth(e.date)),
+
     // ---------- Resíduos ----------
-    wasteKg: (state) => kgByType(state.wasteRecords), // { recyclable, general }
+    wasteKg() {
+      return kgByType(this.monthWasteRecords) // { recyclable, general }
+    },
     divertedKg() {
       return divertedKg(this.wasteKg)
     },
@@ -103,7 +111,7 @@ export const useHubStore = defineStore('hub', {
       return this.diversionRate >= state.hubConfig.diversionGoal
     },
 
-    // ---------- Aterro (A = kg de indiferenciado, Q = quota máxima) ----------
+    // ---------- Aterro ----------
     landfillKg() {
       return this.wasteKg.general
     },
@@ -123,21 +131,23 @@ export const useHubStore = defineStore('hub', {
     },
 
     // ---------- Orçamento ----------
-    totalExpenses: (state) => state.operationalExpenses.reduce((sum, e) => sum + Number(e.amount), 0),
-    budgetLeft: (state) => budgetLeft(state.hubConfig.monthlyBudget, state.operationalExpenses),
+    totalExpenses() {
+      return this.monthExpenses.reduce((sum, e) => sum + Number(e.amount), 0)
+    },
+    budgetLeft(state) {
+      return budgetLeft(state.hubConfig.monthlyBudget, this.monthExpenses)
+    },
     budgetStatus(state) {
-      return budgetStatus(state.hubConfig.monthlyBudget, this.totalExpenses) // 'ok' | 'over'
+      return budgetStatus(state.hubConfig.monthlyBudget, this.totalExpenses)
     },
   },
   actions: {
-    /** Registo de contentores esvaziados (usado no Mapa: "Log a sorted bin") */
-    addWasteRecord({ type, capacity, quantity, zoneId, userId }) {
+    addWasteRecord({ type, liters, zoneId, userId }) {
       const id = Math.max(0, ...this.wasteRecords.map((r) => r.id)) + 1
       const record = {
         id,
         type,
-        capacity: Number(capacity),
-        quantity: Number(quantity),
+        liters: Number(liters),
         zoneId,
         userId,
         date: localDate(),
@@ -166,7 +176,6 @@ export const useHubStore = defineStore('hub', {
       })
       this.persist()
     },
-    /** "Save & exit" do onboarding */
     saveSetup({ hubConfig, hubZones }) {
       this.hubConfig = { ...hubConfig }
       this.hubZones = hubZones.map((z) => ({ ...z }))

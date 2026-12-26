@@ -1,37 +1,69 @@
-<script setup>
-// Figma: componente "Navbar" · Variant=App (navbar da aplicação). `page` define o separador ativo.
-import { computed } from 'vue'
+<script>
+import { mapState, mapActions } from 'pinia'
 import AppIcon from './AppIcon.vue'
+import NotificationsPanel from './NotificationsPanel.vue'
 import { useUsersStore } from '@/stores/users'
+import { useNotificationsStore } from '@/stores/notifications'
 
-const props = defineProps({
-  page: { type: String, default: 'Hub' },
-})
+export default {
+  name: 'AppNavbar',
+  components: { AppIcon, NotificationsPanel },
+  props: {
+    page: { type: String, default: 'Hub' },
+  },
+  data() {
+    return { showNotifications: false }
+  },
+  computed: {
+    ...mapState(useUsersStore, ['currentUser', 'isUserAdmin']),
+    ...mapState(useNotificationsStore, ['unreadCount']),
 
-const users = useUsersStore()
+    // separadores sem rota ainda não são links
+    tabs() {
+      const list = [
+        { label: 'Hub', to: { name: 'hub' } },
+        { label: 'Missions', to: { name: 'missions' } },
+        { label: 'Swaps', to: { name: 'swaps' } },
+        { label: 'Ranking' },
+        { label: 'Map', to: { name: 'heat-map' } },
+      ]
+      if (this.isUserAdmin) list.push({ label: 'Manage', to: { name: 'manage' } })
+      return list
+    },
 
-// Só os separadores com rota já criada são links; os restantes ficam prontos para quando existirem.
-const tabs = computed(() => {
-  const list = [
-    { label: 'Hub', to: { name: 'hub' } },
-    { label: 'Missions', to: { name: 'missions' } },
-    { label: 'Swaps' },
-    { label: 'Ranking' },
-    { label: 'Map', to: { name: 'heat-map' } },
-  ]
-  if (users.isUserAdmin) list.push({ label: 'Manage', to: { name: 'hub-setup' } })
-  return list
-})
+    initials() {
+      const name = this.currentUser?.name ?? ''
+      return name
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((part) => part[0].toUpperCase())
+        .join('')
+    },
+  },
+  mounted() {
+    this.startClock()
+    document.addEventListener('click', this.closeOnOutsideClick)
+    document.addEventListener('keydown', this.closeOnEscape)
+  },
+  beforeUnmount() {
+    document.removeEventListener('click', this.closeOnOutsideClick)
+    document.removeEventListener('keydown', this.closeOnEscape)
+  },
+  methods: {
+    ...mapActions(useNotificationsStore, ['startClock']),
 
-const initials = computed(() => {
-  const name = users.currentUser?.name ?? ''
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0].toUpperCase())
-    .join('')
-})
+    toggleNotifications() {
+      this.showNotifications = !this.showNotifications
+    },
+    closeOnOutsideClick(event) {
+      if (this.showNotifications && !this.$refs.bellArea?.contains(event.target)) this.showNotifications = false
+    },
+    closeOnEscape(event) {
+      if (event.key === 'Escape') this.showNotifications = false
+    },
+  },
+}
 </script>
 
 <template>
@@ -45,23 +77,31 @@ const initials = computed(() => {
         :key="tab.label"
         :to="tab.to"
         class="tab"
-        :class="{ active: tab.label === props.page }"
+        :class="{ active: tab.label === page }"
       >
         {{ tab.label }}
       </component>
     </nav>
 
     <div class="actions">
-      <button type="button" class="bell" aria-label="Notifications">
-        <AppIcon name="bell" :size="18" :stroke-width="1.75" />
-        <span class="dot" />
-      </button>
-      <!-- O avatar abre o perfil (o Log out está no cartão do perfil, como no Figma) -->
+      <div ref="bellArea" class="bell-area">
+        <button
+          type="button"
+          class="bell"
+          :aria-label="unreadCount ? `Notifications (${unreadCount} unread)` : 'Notifications'"
+          :aria-expanded="showNotifications"
+          @click="toggleNotifications"
+        >
+          <AppIcon name="bell" :size="18" :stroke-width="1.75" />
+          <span v-if="unreadCount" class="dot" />
+        </button>
+        <NotificationsPanel v-if="showNotifications" @close="showNotifications = false" />
+      </div>
       <RouterLink
         :to="{ name: 'profile' }"
         class="avatar"
-        :class="{ current: props.page === 'Profile' }"
-        :aria-label="`Profile (${users.currentUser?.name})`"
+        :class="{ current: page === 'Profile' }"
+        :aria-label="`Profile (${currentUser?.name})`"
       >
         {{ initials }}
       </RouterLink>
@@ -82,6 +122,9 @@ const initials = computed(() => {
   border-radius: var(--radius-full);
   background: var(--color-bg-page);
   backdrop-filter: blur(12px);
+  /* por cima da página, para o painel do sino não ficar escondido */
+  position: relative;
+  z-index: 20;
 }
 
 .logo {
@@ -114,6 +157,10 @@ const initials = computed(() => {
 .actions {
   display: flex;
   gap: 8px;
+}
+
+.bell-area {
+  position: relative;
 }
 
 .bell,
@@ -160,7 +207,7 @@ const initials = computed(() => {
   }
 }
 
-/* No perfil, o avatar tem um anel lima (Figma: Navbar · Profile) */
+/* anel lima na página de perfil */
 .avatar.current {
   border: 3px solid var(--color-bg-brand);
 }

@@ -1,29 +1,39 @@
-<script setup>
-import { watch } from 'vue'
-import { useRoute } from 'vue-router'
+<script>
+import { mapState, mapActions } from 'pinia'
 import StoryletModal from '@/components/StoryletModal.vue'
 import { useStoryletsStore } from '@/stores/storylets'
 import { useUsersStore } from '@/stores/users'
 import { useHubStore } from '@/stores/hub'
 
-// Storylets: a Re verifica os gatilhos ao mudar de página, de conta ou quando os números do hub mudam
-const route = useRoute()
-const storylets = useStoryletsStore()
-const users = useUsersStore()
-const hub = useHubStore()
-
-watch(
-  () => users.currentUser?.id,
-  () => storylets.reset(),
-)
-
-watch(
-  () => [route.name, users.currentUser?.id, hub.landfillOccupancy, hub.diversionGoalReached],
-  () => {
-    if (route.meta.requiresAuth) storylets.checkTriggers()
+export default {
+  name: 'App',
+  components: { StoryletModal },
+  computed: {
+    ...mapState(useUsersStore, ['currentUser']),
+    ...mapState(useHubStore, ['landfillOccupancy', 'diversionGoalReached']),
+    currentUserId() {
+      return this.currentUser?.id ?? null
+    },
+    // Volta a verificar os storylets quando muda a página, a conta ou os números do hub
+    storyletTriggers() {
+      return [this.$route.name, this.currentUserId, this.landfillOccupancy, this.diversionGoalReached]
+    },
   },
-  { immediate: true }, // também ao carregar a página com uma sessão já guardada
-)
+  watch: {
+    currentUserId() {
+      this.reset()
+    },
+    storyletTriggers: {
+      handler() {
+        if (this.$route.meta.requiresAuth) this.checkTriggers()
+      },
+      immediate: true,
+    },
+  },
+  methods: {
+    ...mapActions(useStoryletsStore, ['checkTriggers', 'reset']),
+  },
+}
 </script>
 
 <template>

@@ -1,22 +1,28 @@
-<script setup>
-// Página temporária: destino do login/registo até o "Hub overview" (Figma) ser implementado.
+<script>
+// Página temporária até o Hub overview estar feito
+import { mapState } from 'pinia'
 import AppNavbar from '@/components/AppNavbar.vue'
 import WelcomeStorylet from '@/components/WelcomeStorylet.vue'
 import { useUsersStore } from '@/stores/users'
 import { useHubStore } from '@/stores/hub'
 
-const users = useUsersStore()
-const hub = useHubStore()
+export default {
+  name: 'HubView',
+  components: { AppNavbar, WelcomeStorylet },
+  computed: {
+    ...mapState(useUsersStore, ['currentUser']),
+    ...mapState(useHubStore, { hubName: 'name' }),
+  },
+}
 </script>
 
 <template>
   <div class="hub-page">
     <AppNavbar page="Hub" />
     <main class="placeholder">
-      <!-- S05 · Welcome mission (só no primeiro acesso de um colaborador) -->
       <WelcomeStorylet />
-      <p class="overline">{{ hub.name }}</p>
-      <h1>Welcome, {{ users.currentUser?.name }}</h1>
+      <p class="overline">{{ hubName }}</p>
+      <h1>Welcome, {{ currentUser?.name }}</h1>
       <p>The Hub overview is coming soon.</p>
     </main>
   </div>

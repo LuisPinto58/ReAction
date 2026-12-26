@@ -1,9 +1,18 @@
-<script setup>
-// Figma: componente "Navbar" · Variant=Site (navbar pública)
+<script>
+// Navbar pública
 import AppIcon from './AppIcon.vue'
 import { LANDING_URL } from '@/config'
 
-const links = ['About us', 'The platform', 'How it works', 'The project']
+export default {
+  name: 'SiteNavbar',
+  components: { AppIcon },
+  data() {
+    return {
+      LANDING_URL,
+      links: ['About us', 'The platform', 'How it works', 'The project'],
+    }
+  },
+}
 </script>
 
 <template>

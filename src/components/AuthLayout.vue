@@ -1,15 +1,18 @@
-<script setup>
-// Estrutura partilhada pelos frames "Login" e "Register collaborator":
-// navbar pública → navegação secundária → painel "Community story" + conteúdo.
+<script>
+// Layout do login, registo e recuperação de password
 import SiteNavbar from './SiteNavbar.vue'
 import CommunityStory from './CommunityStory.vue'
 import AppIcon from './AppIcon.vue'
 
-defineProps({
-  backLabel: { type: String, required: true },
-  backHref: { type: String, required: true },
-  story: { type: Object, required: true },
-})
+export default {
+  name: 'AuthLayout',
+  components: { SiteNavbar, CommunityStory, AppIcon },
+  props: {
+    backLabel: { type: String, required: true },
+    backHref: { type: String, required: true },
+    story: { type: Object, required: true },
+  },
+}
 </script>
 
 <template>

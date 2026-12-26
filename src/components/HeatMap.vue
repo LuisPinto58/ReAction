@@ -44,11 +44,13 @@ export default {
         this.$nextTick(this.scrollToSelectedZone);
     },
     watch: {
+        //watcher to trigger scrolling when the selected zone changes
         selectedZoneId() {
             this.$nextTick(this.scrollToSelectedZone);
         }
     },
     methods: {
+        //method to scroll the heat map to the selected zone
         scrollToSelectedZone() {
             const viewport = this.$refs.viewport;
             const canvas = this.$refs.canvas;
@@ -57,7 +59,7 @@ export default {
             if (!viewport || !canvas || !selectedZone || !canvas.scrollWidth || !canvas.scrollHeight) {
                 return;
             }
-
+            // Calculate the scroll position to center the selected zone in the viewport
             viewport.scrollTo({
                 left: canvas.scrollWidth * selectedZone.x / 100 - viewport.clientWidth / 2,
                 top: canvas.scrollHeight * selectedZone.y / 100 - viewport.clientHeight / 2,
