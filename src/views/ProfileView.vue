@@ -80,7 +80,7 @@ export default {
       return [
         { label: 'Start-up rank', value: null },
         { label: 'Items swapped', value: this.getUserExchangedItemsCount(this.user?.id) },
-        { label: 'Missions done', value: null },
+        { label: 'Missions done', value: this.missionsDoneTotal(this.user?.id) },
       ]
     },
   },
