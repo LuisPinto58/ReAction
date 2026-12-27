@@ -18,7 +18,7 @@ export default {
   data() {
     return { starUrl }
   },
-  components: { AppNavbar, ProfileSlot, AddBinForm, BinsLoggedList, MonthlyMissionCard },
+  components: { AppNavbar, ProfileSlot, AddBinForm, BinsLoggedList, MonthlyMissionCard, ParticipationCard },
   computed: {
     ...mapState(useUsersStore, ['currentUser', 'isUserAdmin']),
     ...mapState(useHubStore, ['startups']),
@@ -118,7 +118,6 @@ export default {
         </section>
 
        <ParticipationCard :user-id="user.id" />
-        <ParticipationCard :user-id="user.id" />
         <section class="earned-badges" aria-labelledby="earned-badges-title">
           <h2 id="earned-badges-title">Earned badges</h2>
           <ul v-if="earnedBadges.length" class="earned-badges__list">
@@ -196,8 +195,8 @@ export default {
 }
 
 .earned-badges h2 {
-  font-size: 24px;
-  font-weight: 700;
+  font-size: 17px;
+  font-weight: 600;
 }
 
 .earned-badges__list {
@@ -212,28 +211,27 @@ export default {
 .earned-badges__item {
   display: flex;
   align-items: center;
-  gap: 16px;
-  min-height: 84px;
-  padding: 16px;
-  border-radius: 24px;
-  background: #00190f;
-  font-size: 20px;
-  font-weight: 700;
+  gap: 14px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: rgba(0, 0, 0, 0.35);
+  font-size: 15px;
+  font-weight: 600;
 }
 
 .earned-badges__icon {
   display: grid;
-  width: 56px;
-  height: 56px;
-  flex: 0 0 56px;
   place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
   border-radius: 50%;
   background: var(--color-bg-brand);
 }
 
 .earned-badges__icon img {
-  width: 32px;
-  height: 32px;
+  width: 18px;
+  height: 18px;
 }
 
 .earned-badges__empty {
