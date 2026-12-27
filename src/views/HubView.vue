@@ -25,9 +25,14 @@ export default {
       <header class="hub-head">
         <p class="hub-eyebrow"> HUB OVERVIEW </p>
         <h1 class="hub-title"> {{ hubName }} </h1>
-        <p class="hub-subtitle"> {{ startups.length }} start-ups · {{hubConfig.population}} collaborators · {{hubZones.length}} zones </p>
+        <p class="hub-subtitle"> {{ startups.length }} start-ups · {{ hubConfig.population }} collaborators ·
+          {{ hubZones.length }} zones </p>
       </header>
       <HubMetrics></HubMetrics>
+      <div class="hub-row">
+        <StartupList />
+        <ZonesGlance />
+      </div>
     </main>
   </div>
 </template>

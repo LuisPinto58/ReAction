@@ -1,9 +1,37 @@
 <template>
+  <section class="zones">
+    <div class="zones-head">
+      <h2 class="zones-title">Zones at a glance</h2>
+      <p class="zones-critical">{{ criticalCount }} critical</p>
+    </div>
+    <div class="zone" v-for="zone in heatZones" :key="zone.id">
+      <span :class="['zone-dot', zone.color]"></span>
+      <span class="zone-name">Zone {{ zone.id }} · {{ zone.name }}</span>
+      <span class="zone-rate">{{ zone.sortingRate === null ? '—' : Math.round(zone.sortingRate) + '%' }}</span>
+    </div>
+    <BrandButton type="button" arrow-circle @click="$router.push({ name: 'heat-map' })">Open heat map</BrandButton>
+
+  </section>
 </template>
 
 <script>
+import { useHubStore } from '@/stores/hub';
+import BrandButton from './BrandButton.vue';
+import { mapState } from 'pinia';
+import { getHeatMapZones } from '@/data/heatMap';
+
 export default {
   name: 'ZonesGlance',
+  components: { BrandButton },
+  computed: {
+    ...mapState(useHubStore, ['hubZones', 'wasteRecords']),
+    heatZones() {
+      return getHeatMapZones(this.hubZones, this.wasteRecords)
+    },
+    criticalCount() {
+      return this.heatZones.filter((zone) => zone.color === 'red').length
+    },
+  }
 }
 </script>
 
