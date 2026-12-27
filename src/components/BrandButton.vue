@@ -8,7 +8,8 @@ export default {
     type: { type: String, default: 'submit' },
     disabled: { type: Boolean, default: false },
     arrowCircle: { type: Boolean, default: false },
-  },   
+    showArrow: { type: Boolean, default: true },
+  },
 }
 </script>
 

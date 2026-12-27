@@ -12,6 +12,7 @@ import { useExchangesStore } from '@/stores/exchanges'
 import { LANDING_URL } from '@/config'
 import BinsLoggedList from '@/components/BinsLoggedList.vue'
 import MonthlyMissionCard from '@/components/MonthlyMissionCard.vue'
+import { useMissionsStore } from '@/stores/missions'
 
 export default {
   name: 'ProfileView',
@@ -23,6 +24,7 @@ export default {
     ...mapState(useUsersStore, ['currentUser', 'isUserAdmin']),
     ...mapState(useHubStore, ['startups']),
     ...mapState(useExchangesStore, ['getUserExchangedItemsCount']),
+    ...mapState(useMissionsStore, ['missionsDoneTotal']),
 
     user() {
       return this.currentUser
@@ -56,6 +58,11 @@ export default {
           name: 'Second Life',
           earned: this.getUserExchangedItemsCount(userId) > 0,
         },
+        {
+          id:'first-step',
+          name: 'First Step',
+          earned: this.missionsDoneTotal(userId) >= 1
+        }
       ]
 
       return badgeDefinitions.filter((badge) => badge.earned)
