@@ -124,7 +124,6 @@ export const STORYLETS = {
       text: 'About 2 min · no schedule · earns the First Step badge',
     },
     choices: [
-      // TODO (Lara): badge First Step no 1.º contentor
       { id: 'S05_A', label: 'Log a bin', primary: true, action: { type: 'navigate', to: 'profile' } },
       { id: 'S05_B', label: 'See this week’s missions', action: { type: 'navigate', to: 'missions' } },
     ],
