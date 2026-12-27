@@ -44,6 +44,10 @@
         <button type="submit" class="log-bin">Log bin</button>
       </div>
     </form>
+    <BasicBadgeModal v-if="showFirstStepModal" badge-title="First Step!" badge-description="Re: “You earned the First Step badge. What a great start!”" unlock-text="First Step"
+      unlock-subtext="Every little action counts." :show-later="false" action-text="Celebrate!" 
+      @close="showFirstStepModal = false" unlock-label="" />
+
   </section>
 </template>
 
@@ -53,13 +57,15 @@ import FormField from '@/components/FormField.vue'
 import { useHubStore } from '@/stores/hub'
 import { useUsersStore } from '@/stores/users'
 import { WASTE_TYPES, wasteWeightKg } from '@/data/metrics'
+import { useMissionsStore } from '@/stores/missions'
+import BasicBadgeModal from './BasicBadgeModal.vue'
 
 const emptyForm = () => ({ liters: '', type: '', zoneId: '' })
 const formatKg = (kg) => `${kg.toLocaleString('en-GB', { maximumFractionDigits: 1, minimumFractionDigits: 1 })} kg`
 
 export default {
   name: 'AddBinForm',
-  components: { FormField },
+  components: { FormField, BasicBadgeModal },
   props: {
     // zona escolhida no Mapa de Calor (botão "Add bin")
     initialZoneId: {
@@ -74,11 +80,13 @@ export default {
       errors: {},
       successMessage: '',
       wasteTypes: WASTE_TYPES,
+      showFirstStepModal: false,
     }
   },
   computed: {
     ...mapState(useHubStore, ['hubZones']),
     ...mapState(useUsersStore, ['currentUser']),
+    ...mapState(useMissionsStore, ['missionsDoneTotal']),
 
     estimatedKg() {
       const liters = Number(this.form.liters)
@@ -117,7 +125,9 @@ export default {
       this.errors = this.validate()
       if (Object.keys(this.errors).length) return
 
+      const isFirstStep = this.missionsDoneTotal(this.currentUser.id) === 0
       const record = this.addWasteRecord({ ...this.form, userId: this.currentUser.id })
+      this.showFirstStepModal = isFirstStep
       const zone = this.hubZones.find((z) => z.id === record.zoneId)
       this.successMessage = `Bin logged · ${formatKg(record.weightKg)} in Zone ${zone.id} · ${zone.name}.`
       this.form = emptyForm()

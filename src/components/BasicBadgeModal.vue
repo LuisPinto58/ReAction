@@ -8,13 +8,16 @@ export default {
   components: { BrandButton, RouterLink },
   emits: ['close'],
   props: {
-    badgeTitle: { type: String},
+    badgeTitle: { type: String },
     badgeDescription: {
       type: String
     },
-    unlockText: { type: String},
-    actionText: { type: String},
-    actionTo: { type: Object, default: () => ({ name: 'missions' }) },
+    unlockText: { type: String },
+    actionText: { type: String },
+    actionTo: { type: Object, default: null },
+    showLater: { type: Boolean, default: true },
+    unlockLabel: { type: String, default: 'UNLOCKED' },
+    unlockSubtext: { type: String, default: '' },
   },
   data() {
     return { reUrl, starUrl }
@@ -57,8 +60,9 @@ export default {
         </div>
       </div>
       <div v-if="unlockText" class="storylet-details-22">
-        <p class="text-23"><span class="text-rgb-107-114-128">UNLOCKED</span></p>
+        <p class="text-23" v-if="unlockLabel"><span class="text-rgb-107-114-128">{{ unlockLabel }}</span></p>
         <p class="text-24"><span class="text-rgb-17-24-39">{{ unlockText }}</span></p>
+        <p v-if="unlockSubtext" class="text-21"><span class="text-rgb-107-114-128">{{ unlockSubtext }}</span></p>
       </div>
       <div class="dialog-actions-25">
         <RouterLink v-if="actionText && actionTo" :to="actionTo" custom v-slot="{ navigate }">
@@ -66,12 +70,11 @@ export default {
             {{ actionText }}
           </BrandButton>
         </RouterLink>
-        <BrandButton
-          class="type-block--secondary"
-          type="button"
-          :show-arrow="false"
-          @click="$emit('close')"
-        >
+        <BrandButton v-else-if="actionText" type="button" @click="$emit('close')">
+          {{ actionText }}
+        </BrandButton>
+        <BrandButton class="type-block--secondary" v-if="showLater" type="button" :show-arrow="false"
+          @click="$emit('close')">
           Later
         </BrandButton>
       </div>
@@ -188,7 +191,8 @@ export default {
 }
 
 .storylet-details-22 {
-  padding: var(--spacing-md);
+  align-self: stretch;
+  padding: var(--spacing-lg) var(--spacing-md);
   border-radius: var(--radius-md);
   background-color: var(--color-bg-surface-mint);
 }
