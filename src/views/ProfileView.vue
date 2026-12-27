@@ -69,11 +69,6 @@ export default {
           id: 'second-life',
           name: 'Second Life',
           earned: this.getUserExchangedItemsCount(userId) > 0,
-        },
-        {
-          id:'first-step',
-          name: 'First Step',
-          earned: this.missionsDoneTotal(userId) >= 1
         }
       ]
 
