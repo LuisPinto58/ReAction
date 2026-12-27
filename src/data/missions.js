@@ -163,3 +163,16 @@ export function coverBackground(mission) {
   if (mission.photo) return `center / cover no-repeat url("${mission.photo}")`
   return COVER_GRADIENTS[mission.id % COVER_GRADIENTS.length]
 }
+
+export function timeLeftLabel(to, now = new Date()) {
+  const ms = to - now
+  const days = Math.floor(ms / 864e5)
+  if (days >= 1) return `${days} d left`
+  const hours = Math.floor(ms / 3600e3)
+  if (hours >= 1) return `${hours} h left`
+  return `${Math.max(1, Math.ceil(ms / 60e3))} min left`
+}
+
+export function startsInLabel(start, now = new Date()) {
+  return timeLeftLabel(start, now).replace(/^(.*) left$/, 'Starts in $1')
+}
