@@ -13,13 +13,14 @@ import { useMissionsStore } from '@/stores/missions'
 import { LANDING_URL } from '@/config'
 import BinsLoggedList from '@/components/BinsLoggedList.vue'
 import MonthlyMissionCard from '@/components/MonthlyMissionCard.vue'
+import MyMissions from '@/components/MyMissions.vue'
 
 export default {
   name: 'ProfileView',
   data() {
     return { starUrl }
   },
-  components: { AppNavbar, ProfileSlot, AddBinForm, BinsLoggedList, MonthlyMissionCard, ParticipationCard },
+  components: { AppNavbar, ProfileSlot, AddBinForm, BinsLoggedList, MonthlyMissionCard, ParticipationCard, MyMissions },
   computed: {
     ...mapState(useUsersStore, ['currentUser', 'isUserAdmin']),
     ...mapState(useHubStore, ['startups']),
@@ -149,8 +150,7 @@ export default {
       <main class="right">
         <AddBinForm id="add-bin" ref="addBinForm" :initial-zone-id="addBinZoneId" />
         <BinsLoggedList />
-        <ProfileSlot title="My missions" owner="Margarida"
-          task="Tracking de participação em trocas e missões pessoais" />
+        <MyMissions :user-id="user.id" />
       </main>
     </div>
   </div>
