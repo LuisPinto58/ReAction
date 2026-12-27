@@ -9,6 +9,7 @@ import AddBinForm from '@/components/AddBinForm.vue'
 import { useUsersStore } from '@/stores/users'
 import { useHubStore } from '@/stores/hub'
 import { useExchangesStore } from '@/stores/exchanges'
+import { useMissionsStore } from '@/stores/missions'
 import { LANDING_URL } from '@/config'
 import BinsLoggedList from '@/components/BinsLoggedList.vue'
 import MonthlyMissionCard from '@/components/MonthlyMissionCard.vue'
@@ -23,6 +24,8 @@ export default {
     ...mapState(useUsersStore, ['currentUser', 'isUserAdmin']),
     ...mapState(useHubStore, ['startups']),
     ...mapState(useExchangesStore, ['getUserExchangedItemsCount']),
+    ...mapState(useExchangesStore, ['getUserExchangedItemsCount']),
+    ...mapState(useMissionsStore, ['missionsDoneTotal', 'hasMissionEnthusiast']),
 
     user() {
       return this.currentUser
@@ -45,12 +48,22 @@ export default {
     startup() {
       return this.startups.find((s) => s.id === this.user?.startupId)
     },
-    //implementar outros badges aqui
-    earnedBadges() {
+   
+     earnedBadges() {
       const userId = this.user?.id
       if (userId == null) return []
 
       const badgeDefinitions = [
+        {
+          id: 'first-step',
+          name: 'First Step',
+          earned: this.missionsDoneTotal(userId) >= 1,
+        },
+        {
+          id: 'mission-enthusiast',
+          name: 'Mission Enthusiast',
+          earned: this.hasMissionEnthusiast(userId),
+        },
         {
           id: 'second-life',
           name: 'Second Life',
