@@ -118,6 +118,7 @@ export default {
         </section>
 
        <ParticipationCard :user-id="user.id" />
+        <ParticipationCard :user-id="user.id" />
         <section class="earned-badges" aria-labelledby="earned-badges-title">
           <h2 id="earned-badges-title">Earned badges</h2>
           <ul v-if="earnedBadges.length" class="earned-badges__list">
