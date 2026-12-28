@@ -11,6 +11,7 @@ import NotificationsView from '@/views/NotificationsView.vue'
 import HeatMapView from '@/views/HeatMapView.vue'
 import SwapsView from '@/views/SwapsView.vue'
 import SwapsInboxView from '@/views/SwapsInboxView.vue'
+import RankingView from '@/views/RankingView.vue'
 import NotFoundView from '@/views/NotFoundView.vue'
 
 const router = createRouter({
@@ -78,6 +79,12 @@ const router = createRouter({
       path: '/swaps/inbox',
       name: 'swaps-inbox',
       component: SwapsInboxView,
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/ranking',
+      name: 'ranking',
+      component: RankingView,
       meta: { requiresAuth: true },
     },
     // qualquer endereço que não exista

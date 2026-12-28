@@ -84,7 +84,7 @@ export default {
 
 .heat-map__canvas {
     position: relative;
-    width: 100%;
+    width: 80%;
     height: auto;
 }
 

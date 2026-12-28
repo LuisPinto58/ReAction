@@ -9,22 +9,25 @@ import AddBinForm from '@/components/AddBinForm.vue'
 import { useUsersStore } from '@/stores/users'
 import { useHubStore } from '@/stores/hub'
 import { useExchangesStore } from '@/stores/exchanges'
+import { useMissionsStore } from '@/stores/missions'
 import { LANDING_URL } from '@/config'
 import BinsLoggedList from '@/components/BinsLoggedList.vue'
 import MonthlyMissionCard from '@/components/MonthlyMissionCard.vue'
-import { useMissionsStore } from '@/stores/missions'
+import MyMissions from '@/components/MyMissions.vue'
+import { localDate } from '@/data/dates'
+import { calculateStartupRanking } from '@/data/ranking'
 
 export default {
   name: 'ProfileView',
   data() {
     return { starUrl }
   },
-  components: { AppNavbar, ProfileSlot, AddBinForm, BinsLoggedList, MonthlyMissionCard },
+  components: { AppNavbar, ProfileSlot, AddBinForm, BinsLoggedList, MonthlyMissionCard, ParticipationCard, MyMissions },
   computed: {
-    ...mapState(useUsersStore, ['currentUser', 'isUserAdmin']),
-    ...mapState(useHubStore, ['startups']),
-    ...mapState(useExchangesStore, ['getUserExchangedItemsCount']),
-    ...mapState(useMissionsStore, ['missionsDoneTotal']),
+    ...mapState(useUsersStore, ['currentUser', 'isUserAdmin', 'users']),
+    ...mapState(useHubStore, ['startups', 'wasteRecords']),
+    ...mapState(useExchangesStore, ['getUserExchangedItemsCount', 'exchangeProposals']),
+    ...mapState(useMissionsStore, ['missionsDoneTotal', 'hasMissionEnthusiast', 'missionCompletions']),
 
     user() {
       return this.currentUser
@@ -47,33 +50,53 @@ export default {
     startup() {
       return this.startups.find((s) => s.id === this.user?.startupId)
     },
-    //implementar outros badges aqui
-    earnedBadges() {
+
+    startupRank() {
+      if (this.user?.startupId == null) return null
+
+      const month = localDate(new Date()).slice(0, 7)
+      const ranking = calculateStartupRanking(
+        this.startups,
+        this.users,
+        this.missionCompletions,
+        this.wasteRecords,
+        this.exchangeProposals,
+        month,
+      )
+      const rank = ranking.find((startup) => startup.id === this.user.startupId)?.rank
+      return rank == null ? null : `#${rank}`
+    },
+   
+     earnedBadges() {
       const userId = this.user?.id
       if (userId == null) return []
 
       const badgeDefinitions = [
         {
+          id: 'first-step',
+          name: 'First Step',
+          earned: this.missionsDoneTotal(userId) >= 1,
+        },
+        {
+          id: 'mission-enthusiast',
+          name: 'Mission Enthusiast',
+          earned: this.hasMissionEnthusiast(userId),
+        },
+        {
           id: 'second-life',
           name: 'Second Life',
           earned: this.getUserExchangedItemsCount(userId) > 0,
-        },
-        {
-          id:'first-step',
-          name: 'First Step',
-          earned: this.missionsDoneTotal(userId) >= 1
         }
       ]
 
       return badgeDefinitions.filter((badge) => badge.earned)
     },
 
-    // TODO (Margarida): valores reais
     stats() {
       return [
-        { label: 'Start-up rank', value: null },
+        { label: 'Start-up rank', value: this.startupRank },
         { label: 'Items swapped', value: this.getUserExchangedItemsCount(this.user?.id) },
-        { label: 'Missions done', value: null },
+        { label: 'Missions done', value: this.missionsDoneTotal(this.user?.id) },
       ]
     },
   },
@@ -124,7 +147,7 @@ export default {
           <button type="button" class="logout" @click="logout">Log out</button>
         </section>
 
-        <ParticipationCard :user-id="user.id" />
+       <ParticipationCard :user-id="user.id" />
         <section class="earned-badges" aria-labelledby="earned-badges-title">
           <h2 id="earned-badges-title">Earned badges</h2>
           <ul v-if="earnedBadges.length" class="earned-badges__list">
@@ -143,8 +166,7 @@ export default {
       <main class="right">
         <AddBinForm id="add-bin" ref="addBinForm" :initial-zone-id="addBinZoneId" />
         <BinsLoggedList />
-        <ProfileSlot title="My missions" owner="Margarida"
-          task="Tracking de participação em trocas e missões pessoais" />
+        <MyMissions :user-id="user.id" />
       </main>
     </div>
   </div>
@@ -202,8 +224,8 @@ export default {
 }
 
 .earned-badges h2 {
-  font-size: 24px;
-  font-weight: 700;
+  font-size: 17px;
+  font-weight: 600;
 }
 
 .earned-badges__list {
@@ -218,28 +240,27 @@ export default {
 .earned-badges__item {
   display: flex;
   align-items: center;
-  gap: 16px;
-  min-height: 84px;
-  padding: 16px;
-  border-radius: 24px;
-  background: #00190f;
-  font-size: 20px;
-  font-weight: 700;
+  gap: 14px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: rgba(0, 0, 0, 0.35);
+  font-size: 15px;
+  font-weight: 600;
 }
 
 .earned-badges__icon {
   display: grid;
-  width: 56px;
-  height: 56px;
-  flex: 0 0 56px;
   place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
   border-radius: 50%;
   background: var(--color-bg-brand);
 }
 
 .earned-badges__icon img {
-  width: 32px;
-  height: 32px;
+  width: 18px;
+  height: 18px;
 }
 
 .earned-badges__empty {
