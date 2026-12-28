@@ -1,9 +1,49 @@
 <template>
+  <section class="startups">
+    <div class="startups-head">
+      <h2 class="startups-title">Start-ups in the hub</h2>
+      <p class="startups-column">Collaborators</p>
+    </div>
+    <div class="startup" v-for="startup in startupRows" :key="startup.id">
+      <span class="startup-avatar">{{ startup.initials }}</span>
+      <div class="startup-info">
+        <p class="startup-name">{{ startup.name }}</p>
+        <p class="startup-description">{{ startup.description }}</p>
+      </div>
+      <div class="startup-bar">
+        <div class="startup-bar-fill" :style="{ width: `${(startup.count / maxCount) * 100}%` }"></div>
+      </div>
+      <span class="startup-count">{{ startup.count }}</span>
+    </div>
+  </section>
 </template>
 
 <script>
+import { mapState } from 'pinia';
+import { useHubStore } from '@/stores/hub';
+import { useUsersStore } from '@/stores/users';
 export default {
   name: 'StartupList',
+  computed: {
+    ...mapState(useHubStore, ['startups']),
+    ...mapState(useUsersStore, ['users']),
+    startupRows() {
+      return this.startups.map((startup) => ({
+        ...startup,
+        count: this.users.filter((u) => u.role === 'user' && u.startupId === startup.id).length,
+        initials:
+          startup.name
+            .split(/\s+/)
+            .map((word) => word[0])
+            .join('')
+            .slice(0, 2)
+            .toUpperCase(),
+      }))
+    },
+    maxCount() {
+      return Math.max(1, ...this.startupRows.map((s) => s.count))
+    },
+  },
 }
 </script>
 
