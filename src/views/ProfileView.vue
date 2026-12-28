@@ -14,6 +14,8 @@ import { LANDING_URL } from '@/config'
 import BinsLoggedList from '@/components/BinsLoggedList.vue'
 import MonthlyMissionCard from '@/components/MonthlyMissionCard.vue'
 import MyMissions from '@/components/MyMissions.vue'
+import { localDate } from '@/data/dates'
+import { calculateStartupRanking } from '@/data/ranking'
 
 export default {
   name: 'ProfileView',
@@ -22,11 +24,10 @@ export default {
   },
   components: { AppNavbar, ProfileSlot, AddBinForm, BinsLoggedList, MonthlyMissionCard, ParticipationCard, MyMissions },
   computed: {
-    ...mapState(useUsersStore, ['currentUser', 'isUserAdmin']),
-    ...mapState(useHubStore, ['startups']),
-    ...mapState(useExchangesStore, ['getUserExchangedItemsCount']),
-    ...mapState(useExchangesStore, ['getUserExchangedItemsCount']),
-    ...mapState(useMissionsStore, ['missionsDoneTotal', 'hasMissionEnthusiast']),
+    ...mapState(useUsersStore, ['currentUser', 'isUserAdmin', 'users']),
+    ...mapState(useHubStore, ['startups', 'wasteRecords']),
+    ...mapState(useExchangesStore, ['getUserExchangedItemsCount', 'exchangeProposals']),
+    ...mapState(useMissionsStore, ['missionsDoneTotal', 'hasMissionEnthusiast', 'missionCompletions']),
 
     user() {
       return this.currentUser
@@ -48,6 +49,22 @@ export default {
 
     startup() {
       return this.startups.find((s) => s.id === this.user?.startupId)
+    },
+
+    startupRank() {
+      if (this.user?.startupId == null) return null
+
+      const month = localDate(new Date()).slice(0, 7)
+      const ranking = calculateStartupRanking(
+        this.startups,
+        this.users,
+        this.missionCompletions,
+        this.wasteRecords,
+        this.exchangeProposals,
+        month,
+      )
+      const rank = ranking.find((startup) => startup.id === this.user.startupId)?.rank
+      return rank == null ? null : `#${rank}`
     },
    
      earnedBadges() {
@@ -75,10 +92,9 @@ export default {
       return badgeDefinitions.filter((badge) => badge.earned)
     },
 
-    // TODO (Margarida): valores reais
     stats() {
       return [
-        { label: 'Start-up rank', value: null },
+        { label: 'Start-up rank', value: this.startupRank },
         { label: 'Items swapped', value: this.getUserExchangedItemsCount(this.user?.id) },
         { label: 'Missions done', value: this.missionsDoneTotal(this.user?.id) },
       ]
