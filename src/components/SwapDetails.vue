@@ -72,7 +72,15 @@ export default {
     },
     methods: {
         photoDataUrl,
-        proposeSwap() {
+        async proposeSwap() {
+            try {
+                await this.exchanges.loadExchanges()
+            } catch (error) {
+                this.proposalMessage = `Could not load exchange data: ${error.message}`
+                this.proposalMessageType = 'error'
+                return
+            }
+
             const currentUser = this.users.currentUser
             const offeredItem = this.ownAvailableItems.find((offer) => offer.id === this.offeredItemId)
             // Validate the swap proposal conditions before proceeding
@@ -101,7 +109,6 @@ export default {
             }
             // Create a new proposal object with the necessary details and send it to the exchanges store
             const proposal = {
-                id: Math.max(0, ...this.exchanges.exchangeProposals.map((entry) => entry.id)) + 1,
                 itemId: this.item.id,
                 offeredItemId: offeredItem.id,
                 fromUserId: currentUser.id,
@@ -113,16 +120,27 @@ export default {
                 acceptedAt: null,
             }
             // Call the exchanges store's proposeExchange method to handle the proposal logic
-            this.exchanges.proposeExchange(proposal)
+            try {
+                await this.exchanges.proposeExchange(proposal)
+            } catch (error) {
+                this.proposalMessage = `Could not send your proposal: ${error.message}`
+                this.proposalMessageType = 'error'
+                return
+            }
             const ownerName = this.ownerLabel.split(' · ')[0] || 'The owner'
             this.proposalMessage = `Your proposal was sent to ${ownerName}.`
             this.proposalMessageType = 'success'
             this.offeredItemId = null
         },
-        deleteItem() {
+        async deleteItem() {
             if (!this.item || !this.ownsSelectedItem) return
-            if (this.exchanges.deleteExchangeItem(this.item.id)) {
-                this.$emit('item-deleted')
+            try {
+                if (await this.exchanges.deleteExchangeItem(this.item.id)) {
+                    this.$emit('item-deleted')
+                }
+            } catch (error) {
+                this.proposalMessage = `Could not delete the item: ${error.message}`
+                this.proposalMessageType = 'error'
             }
         },
     },
