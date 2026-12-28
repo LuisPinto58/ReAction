@@ -63,11 +63,11 @@ export default {
     },
     methods: {
         showCriticalZoneStorylet() {
-            const zones = getHeatMapZones(this.hub.hubZones, this.hub.wasteRecords);
+            const zones = getHeatMapZones(this.hub.hubZones, this.hub.wasteRecords)
+                .filter(zone => zone.hasData && zone.sortingRate < 40)
+                .sort((a, b) => a.sortingRate - b.sortingRate);
 
             for (const zone of zones) {
-                if (!zone.hasData || zone.sortingRate >= 40) continue;
-
                 const shown = this.storylets.showStorylet('S01', {
                     zoneId: zone.id,
                     zoneName: zone.name,

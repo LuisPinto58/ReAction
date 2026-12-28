@@ -29,6 +29,7 @@
                     </BrandButton>
                 </div>
             </header>
+            <p v-if="actionError" role="alert">{{ actionError }}</p>
 
             <section class="filters" aria-label="Filter swaps">
                 <div class="filter-group">
@@ -173,7 +174,18 @@ export default {
             statusFilter: 'all',
             categoryFilter: null,
             showAddItemModal: false,
+            actionError: '',
         }
+    },
+    watch: {
+        'exchanges.exchangeItems'(items) {
+            const selected = items.find((item) => item.id === this.selectedItem?.id)
+            this.selectedItem =
+                selected ??
+                items.find((item) => item.status === 'available' && item.ownerId !== this.users.currentUser?.id) ??
+                items[0] ??
+                null
+        },
     },
     methods: {
         //returns a string with the owner's name and startup name, separated by a dot, or just the owner's name if no startup is found
@@ -189,19 +201,24 @@ export default {
             this.selectedItem = item
         },
         //adds a new item to the exchangeItems array in the exchanges store, and sets it as the selected item
-        addItem(itemDetails) {
+        async addItem(itemDetails) {
             const item = {
                 ...itemDetails,
-                id: Math.max(0, ...this.exchanges.exchangeItems.map((existingItem) => existingItem.id)) + 1,
                 ownerId: this.users.currentUser.id,
-                status: 'available',
-                createdAt: new Date().toISOString(),
             }
 
-            this.exchanges.addExchangeItem(item)
-            this.statusFilter = 'all'
-            this.categoryFilter = null
-            this.selectedItem = item
+            this.actionError = ''
+            try {
+                this.selectedItem = await this.exchanges.addExchangeItem({
+                    ...item,
+                    status: 'available',
+                    createdAt: new Date().toISOString(),
+                })
+                this.statusFilter = 'all'
+                this.categoryFilter = null
+            } catch (error) {
+                this.actionError = `Could not add the item: ${error.message}`
+            }
         },
         //filtering methods for the catalog
         setStatusFilter(status) {

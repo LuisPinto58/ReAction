@@ -126,6 +126,14 @@ export default {
                 .sort((left, right) => Number(left.status !== 'pending') - Number(right.status !== 'pending'))
         },
     },
+    watch: {
+        userProposals(proposals) {
+            this.selectedProposal =
+                proposals.find((proposal) => proposal.id === this.selectedProposal?.id) ??
+                this.getVisibleProposals()[0] ??
+                null
+        },
+    },
     created() {
         //initialize the selected proposal to the first one in the list of user proposals, or null if there are no proposals
         this.selectedProposal = this.userProposals[0] ?? null
@@ -163,12 +171,18 @@ export default {
         },
         //accepts a proposal by calling the exchanges store's acceptExchange method with the proposal ID,meeting spot, and meeting date/time;
 
-        acceptProposal({ proposalId, meetingSpot, meetingDateTime }) {
+        async acceptProposal({ proposalId, meetingSpot, meetingDateTime }) {
             const userId = this.users.currentUser?.id
             // check if this is the user's first exchange
             const isFirstExchange =
                 userId != null && this.exchanges.getUserExchangedItemsCount(userId) === 0
-            const result = this.exchanges.acceptExchange(proposalId, { meetingSpot, meetingDateTime })
+            let result
+            try {
+                result = await this.exchanges.acceptExchange(proposalId, { meetingSpot, meetingDateTime })
+            } catch (error) {
+                this.acceptFeedback = { message: `Could not accept the swap: ${error.message}`, type: 'error' }
+                return
+            }
             if (!result.ok) {
                 this.acceptFeedback = { message: result.message, type: 'error' }
                 return

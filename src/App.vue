@@ -4,10 +4,21 @@ import StoryletModal from '@/components/StoryletModal.vue'
 import { useStoryletsStore } from '@/stores/storylets'
 import { useUsersStore } from '@/stores/users'
 import { useHubStore } from '@/stores/hub'
+import { useExchangesStore } from '@/stores/exchanges'
 
 export default {
   name: 'App',
   components: { StoryletModal },
+  data() {
+    return {
+      exchanges: useExchangesStore(),
+    }
+  },
+  created() {
+    this.exchanges.loadExchanges().catch((error) => {
+      alert(`Failed to load exchange data: ${error.message}`)
+    })
+  },
   computed: {
     ...mapState(useUsersStore, ['currentUser']),
     ...mapState(useHubStore, ['landfillOccupancy', 'diversionGoalReached']),
@@ -40,6 +51,3 @@ export default {
   <RouterView />
   <StoryletModal />
 </template>
-
-<style scoped>
-</style>
