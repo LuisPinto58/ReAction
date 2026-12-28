@@ -1,8 +1,6 @@
 <script>
-// Os blocos <ProfileSlot> são das tarefas dos colegas
 import { mapState, mapActions } from 'pinia'
 import AppNavbar from '@/components/AppNavbar.vue'
-import ProfileSlot from '@/components/ProfileSlot.vue'
 import ParticipationCard from '@/components/ParticipationCard.vue'
 import starUrl from '@/assets/img/star.svg'
 import AddBinForm from '@/components/AddBinForm.vue'
@@ -22,7 +20,7 @@ export default {
   data() {
     return { starUrl }
   },
-  components: { AppNavbar, ProfileSlot, AddBinForm, BinsLoggedList, MonthlyMissionCard, ParticipationCard, MyMissions },
+  components: { AppNavbar, AddBinForm, BinsLoggedList, MonthlyMissionCard, ParticipationCard, MyMissions },
   computed: {
     ...mapState(useUsersStore, ['currentUser', 'isUserAdmin', 'users']),
     ...mapState(useHubStore, ['startups', 'wasteRecords']),
