@@ -24,7 +24,7 @@ export default {
         { label: 'Hub', to: { name: 'hub' } },
         { label: 'Missions', to: { name: 'missions' } },
         { label: 'Swaps', to: { name: 'swaps' } },
-        { label: 'Ranking' },
+        { label: 'Ranking', to: { name: 'ranking' } },
         { label: 'Map', to: { name: 'heat-map' } },
       ]
       if (this.isUserAdmin) list.push({ label: 'Manage', to: { name: 'manage' } })
