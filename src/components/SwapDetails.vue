@@ -446,6 +446,10 @@ export default {
         border: 1px solid var(--color-border-default);
     }
 
+    .swap-details:not(.swap-details-expanded) {
+        bottom: calc(92px + env(safe-area-inset-bottom));
+    }
+
     .mobile-details-toggle {
         display: flex;
         width: 100%;
