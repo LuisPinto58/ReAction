@@ -732,7 +732,8 @@ export default {
     align-items: flex-start;
   }
   .columns {
-    grid-template-columns: 1fr;
+    /* minmax(0, …): sem isto, os textos numa só linha (.meta) alargavam a coluna para lá do ecrã */
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -753,6 +754,24 @@ export default {
   }
   .top-list {
     grid-template-columns: 1fr;
+  }
+  /* votação no telemóvel: menos margens e imagem mais pequena, para o título ter espaço */
+  .vote {
+    padding: 18px;
+  }
+  .vote-item {
+    gap: 12px;
+    padding: 10px 12px 10px 10px;
+  }
+  .cover--thumb {
+    width: 48px;
+    height: 48px;
+  }
+  .vote-item__title {
+    font-size: 15px;
+  }
+  .vote-item__action {
+    min-width: 64px;
   }
 }
 </style>

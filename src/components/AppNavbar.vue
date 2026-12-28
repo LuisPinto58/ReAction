@@ -21,13 +21,13 @@ export default {
     // separadores sem rota ainda não são links
     tabs() {
       const list = [
-        { label: 'Hub', to: { name: 'hub' } },
-        { label: 'Missions', to: { name: 'missions' } },
-        { label: 'Swaps', to: { name: 'swaps' } },
-        { label: 'Ranking', to: { name: 'ranking' } },
-        { label: 'Map', to: { name: 'heat-map' } },
+        { label: 'Hub', to: { name: 'hub' }, icon: 'house' },
+        { label: 'Missions', to: { name: 'missions' }, icon: 'flag' },
+        { label: 'Swaps', to: { name: 'swaps' }, icon: 'repeat' },
+        { label: 'Ranking', to: { name: 'ranking' }, icon: 'trophy' },
+        { label: 'Map', to: { name: 'heat-map' }, icon: 'map' },
       ]
-      if (this.isUserAdmin) list.push({ label: 'Manage', to: { name: 'manage' } })
+      if (this.isUserAdmin) list.push({ label: 'Manage', to: { name: 'manage' }, icon: 'sliders' })
       return list
     },
 
@@ -42,11 +42,14 @@ export default {
     },
   },
   mounted() {
+    // no telemóvel, a página ganha espaço em baixo para a barra não tapar o conteúdo
+    document.body.classList.add('has-bottom-nav')
     this.startClock()
     document.addEventListener('click', this.closeOnOutsideClick)
     document.addEventListener('keydown', this.closeOnEscape)
   },
   beforeUnmount() {
+    document.body.classList.remove('has-bottom-nav')
     document.removeEventListener('click', this.closeOnOutsideClick)
     document.removeEventListener('keydown', this.closeOnEscape)
   },
@@ -107,6 +110,24 @@ export default {
       </RouterLink>
     </div>
   </header>
+
+  <!-- Barra de baixo: só aparece no telemóvel, no lugar dos separadores do topo -->
+  <nav class="bottom-nav" aria-label="App (mobile)">
+    <component
+      :is="tab.to ? 'RouterLink' : 'span'"
+      v-for="tab in tabs"
+      :key="tab.label"
+      :to="tab.to"
+      class="bottom-tab"
+      :class="{ active: tab.label === page }"
+      :aria-current="tab.label === page ? 'page' : null"
+    >
+      <span class="bottom-tab__icon">
+        <AppIcon :name="tab.icon" :size="20" :stroke-width="1.75" />
+      </span>
+      <span class="bottom-tab__label">{{ tab.label }}</span>
+    </component>
+  </nav>
 </template>
 
 <style scoped>
@@ -201,9 +222,75 @@ export default {
   color: var(--color-bg-brand);
 }
 
+/* ---------- Barra de baixo (telemóvel) ---------- */
+.bottom-nav {
+  display: none;
+}
+
 @media (max-width: 900px) {
   .tabs {
     display: none;
+  }
+
+  .app-nav {
+    padding-left: 20px;
+  }
+
+  .bottom-nav {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    z-index: 30;
+    display: flex;
+    align-items: stretch;
+    justify-content: space-between;
+    gap: 2px;
+    padding: 6px;
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-full);
+    background: var(--color-bg-page);
+    box-shadow: var(--shadow-card);
+  }
+
+  .bottom-tab {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-width: 0;
+    min-height: 52px;
+    padding: 6px 2px;
+    border-radius: var(--radius-full);
+    font-family: var(--font-body);
+    font-weight: 500;
+    font-size: 11px;
+    color: var(--color-text-secondary);
+    text-decoration: none;
+  }
+
+  .bottom-tab__icon {
+    display: flex;
+  }
+
+  .bottom-tab__label {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* separador da página atual: verde escuro com o texto lima, como no topo */
+  .bottom-tab.active {
+    background: var(--color-bg-inverse);
+    color: var(--color-bg-brand);
+  }
+
+  /* espaço em baixo da página, para a barra não tapar o fim do conteúdo */
+  :global(body.has-bottom-nav) {
+    padding-bottom: calc(92px + env(safe-area-inset-bottom));
   }
 }
 
