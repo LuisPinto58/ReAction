@@ -6,19 +6,25 @@ import { useUsersStore } from '@/stores/users'
 import { useHubStore } from '@/stores/hub'
 import { useExchangesStore } from '@/stores/exchanges'
 
+
 export default {
   name: 'App',
   components: { StoryletModal },
   data() {
     return {
       exchanges: useExchangesStore(),
+      hub: useHubStore(),
     }
   },
   created() {
     this.exchanges.loadExchanges().catch((error) => {
       alert(`Failed to load exchange data: ${error.message}`)
     })
+    this.hub.loadWasteRecords().catch((error) => {
+      alert(`Failed to load waste records data: ${error.message}`)
+    })
   },
+
   computed: {
     ...mapState(useUsersStore, ['currentUser']),
     ...mapState(useHubStore, ['landfillOccupancy', 'diversionGoalReached']),

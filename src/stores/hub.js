@@ -15,6 +15,10 @@ import {
   wasteWeightKg,
   isThisMonth,
 } from '@/data/metrics'
+import { get, post } from '@/api/api'
+
+const API_BASE_URL = 'http://localhost:3000'
+const WASTE_RECORDS_ENDPOINT = 'wasteRecords'
 
 // Mudar a versão apaga os dados antigos do browser
 const STORAGE_KEY = 'hub-v4'
@@ -54,20 +58,6 @@ const defaultHub = {
     { id: 'F', name: 'Garden' },
     { id: 'G', name: 'Loading Dock' },
   ],
-  // type: 'recyclable' | 'general' · liters = litros do contentor
-  // Os ids 1001+ são colaboradores fictícios (o resto do hub); o utilizador 1 tem dois registos
-  wasteRecords: [
-    { id: 1, type: 'general', liters: 3600, zoneId: 'C', userId: 1001, date: thisMonth(2) },
-    { id: 2, type: 'general', liters: 2400, zoneId: 'B', userId: 1002, date: thisMonth(4) },
-    { id: 3, type: 'general', liters: 960, zoneId: 'E', userId: 1003, date: thisMonth(5) },
-    { id: 4, type: 'general', liters: 120, zoneId: 'D', userId: 1, date: thisMonth(6) },
-    { id: 5, type: 'recyclable', liters: 4800, zoneId: 'B', userId: 1001, date: thisMonth(7) },
-    { id: 6, type: 'recyclable', liters: 4800, zoneId: 'C', userId: 1002, date: thisMonth(8) },
-    { id: 7, type: 'recyclable', liters: 2400, zoneId: 'A', userId: 1003, date: thisMonth(9) },
-    { id: 8, type: 'recyclable', liters: 1920, zoneId: 'D', userId: 1004, date: thisMonth(10) },
-    { id: 9, type: 'recyclable', liters: 120, zoneId: 'B', userId: 1004, date: thisMonth(11) },
-    { id: 10, type: 'recyclable', liters: 240, zoneId: 'B', userId: 1, date: thisMonth(11) },
-  ],
   operationalExpenses: [
     { id: 1, description: 'Waste collection service', amount: 2400, date: thisMonth(3) },
     { id: 2, description: 'Recycling bins (x12)', amount: 1150, date: thisMonth(5) },
@@ -81,7 +71,11 @@ const defaultHub = {
 
 export const useHubStore = defineStore('hub', {
   // junta os dados guardados aos iniciais (para campos novos aparecerem)
-  state: () => ({ ...structuredClone(defaultHub), ...load(STORAGE_KEY, {}) }),
+  state: () => ({
+    ...structuredClone(defaultHub),
+    ...load(STORAGE_KEY, {}),
+    wasteRecords: [],// vem do json-server (loadWasteRecords), não do localStorage
+  }),
   getters: {
     getHubConfig: (state) => state.hubConfig,
     getHubZones: (state) => state.hubZones,
@@ -142,19 +136,27 @@ export const useHubStore = defineStore('hub', {
     },
   },
   actions: {
-    addWasteRecord({ type, liters, zoneId, userId }) {
-      const id = Math.max(0, ...this.wasteRecords.map((r) => r.id)) + 1
+    async loadWasteRecords() {
+      const wasteRecords = await get(API_BASE_URL, WASTE_RECORDS_ENDPOINT)
+
+      if (!Array.isArray(wasteRecords)) {
+        throw new Error('The waste records data returned by the server is invalid.')
+      }
+
+      this.wasteRecords = wasteRecords.map((r)=> ({...r, date: r.date ?? thisMonth(r.day)}))
+    },
+    async addWasteRecord({ type, liters, zoneId, userId }) {
       const record = {
-        id,
         type,
         liters: Number(liters),
         zoneId,
         userId,
         date: localDate(),
       }
-      this.wasteRecords.push(record)
-      this.persist()
-      return { ...record, weightKg: wasteWeightKg(record) }
+      const savedRecord = await post(API_BASE_URL, WASTE_RECORDS_ENDPOINT, record)
+      this.wasteRecords.push(savedRecord)
+      return { ...savedRecord, weightKg: wasteWeightKg(savedRecord) }
+
     },
     addStartup({ name, description }) {
       const id = Math.max(0, ...this.startups.map((s) => s.id)) + 1
