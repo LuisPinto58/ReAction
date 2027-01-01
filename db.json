@@ -92,5 +92,87 @@
       "createdAt": "2026-12-16T13:15:00Z",
       "acceptedAt": "2026-12-17T08:45:00Z"
     }
+  ],
+  "wasteRecords": [
+    {
+      "id": 1,
+      "type": "general",
+      "liters": 3600,
+      "zoneId": "C",
+      "userId": 1001,
+      "day": 2
+    },
+    {
+      "id": 2,
+      "type": "general",
+      "liters": 2400,
+      "zoneId": "B",
+      "userId": 1002,
+      "day": 4
+    },
+    {
+      "id": 3,
+      "type": "general",
+      "liters": 960,
+      "zoneId": "E",
+      "userId": 1003,
+      "day": 5
+    },
+    {
+      "id": 4,
+      "type": "general",
+      "liters": 120,
+      "zoneId": "D",
+      "userId": 1,
+      "day": 6
+    },
+    {
+      "id": 5,
+      "type": "recyclable",
+      "liters": 4800,
+      "zoneId": "B",
+      "userId": 1001,
+      "day": 7
+    },
+    {
+      "id": 6,
+      "type": "recyclable",
+      "liters": 4800,
+      "zoneId": "C",
+      "userId": 1002,
+      "day": 8
+    },
+    {
+      "id": 7,
+      "type": "recyclable",
+      "liters": 2400,
+      "zoneId": "A",
+      "userId": 1003,
+      "day": 9
+    },
+    {
+      "id": 8,
+      "type": "recyclable",
+      "liters": 1920,
+      "zoneId": "D",
+      "userId": 1004,
+      "day": 10
+    },
+    {
+      "id": 9,
+      "type": "recyclable",
+      "liters": 120,
+      "zoneId": "B",
+      "userId": 1004,
+      "day": 11
+    },
+    {
+      "id": 10,
+      "type": "recyclable",
+      "liters": 240,
+      "zoneId": "B",
+      "userId": 1,
+      "day": 12
+    }
   ]
 }

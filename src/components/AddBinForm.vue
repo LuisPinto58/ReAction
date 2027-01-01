@@ -9,6 +9,7 @@
     </header>
 
     <p v-if="successMessage" class="notice success" role="status">{{ successMessage }}</p>
+    <p v-if="errorMessage" class="notice error" role="alert">{{ errorMessage }}</p>
 
     <form class="form" novalidate @submit.prevent="submit">
       <div class="row">
@@ -79,6 +80,7 @@ export default {
       form: { ...emptyForm(), zoneId: this.initialZoneId },
       errors: {},
       successMessage: '',
+      errorMessage: '',
       wasteTypes: WASTE_TYPES,
       showFirstStepModal: false,
     }
@@ -120,13 +122,20 @@ export default {
       return errors
     },
 
-    submit() {
+    async submit() {
       this.successMessage = ''
+      this.errorMessage = ''
       this.errors = this.validate()
       if (Object.keys(this.errors).length) return
 
       const isFirstStep = this.missionsDoneTotal(this.currentUser.id) === 0
-      const record = this.addWasteRecord({ ...this.form, userId: this.currentUser.id })
+      let record
+      try {
+        record = await this.addWasteRecord({ ...this.form, userId: this.currentUser.id })
+      } catch (error) {
+        this.errorMessage = `Failed to log bin: ${error.message}`
+        return
+      }
       this.showFirstStepModal = isFirstStep
       const zone = this.hubZones.find((z) => z.id === record.zoneId)
       this.successMessage = `Bin logged · ${formatKg(record.weightKg)} in Zone ${zone.id} · ${zone.name}.`
@@ -192,6 +201,12 @@ export default {
 .notice.success {
   background: var(--color-bg-surface-mint);
   color: var(--color-text-positive);
+  font-weight: 600;
+}
+
+.notice.error {
+  background: #fef2f2;
+  color: #b91c1c;
   font-weight: 600;
 }
 
