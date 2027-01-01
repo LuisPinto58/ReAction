@@ -8,7 +8,6 @@ import { useUsersStore } from '@/stores/users'
 import { useHubStore } from '@/stores/hub'
 import { useExchangesStore } from '@/stores/exchanges'
 import { useMissionsStore } from '@/stores/missions'
-import { LANDING_URL } from '@/config'
 import BinsLoggedList from '@/components/BinsLoggedList.vue'
 import MonthlyMissionCard from '@/components/MonthlyMissionCard.vue'
 import MyMissions from '@/components/MyMissions.vue'
@@ -103,7 +102,7 @@ export default {
 
     logout() {
       this.signOut()
-      this.$router.push(LANDING_URL)
+      this.$router.push({ name: 'login' })
     },
 
     focusAddBin() {

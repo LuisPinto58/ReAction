@@ -112,7 +112,7 @@ export default {
           <h1>Start-up leaderboard</h1>
           <p class="ranking-description">
             Share of each start-up's members registered by the first of the month who completed at least one mission,
-            logged Triagem, or completed a swap this month.
+            logged a bin in the Sorting mission, or completed a swap this month.
           </p>
         </div>
         <span class="ranking-period">This month</span>

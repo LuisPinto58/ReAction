@@ -9,7 +9,13 @@ export default {
   data() {
     return {
       LANDING_URL,
-      links: ['About us', 'The platform', 'How it works', 'The project'],
+      // section = id da secção na landing page
+      links: [
+        { label: 'About us', section: 'about' },
+        { label: 'The platform', section: 'panels' },
+        { label: 'How it works', section: 'how' },
+        { label: 'The project', section: 'project' },
+      ],
     }
   },
 }
@@ -21,11 +27,11 @@ export default {
       <a :href="LANDING_URL" class="logo">ReAction</a>
 
       <nav class="links" aria-label="Main">
-        <a v-for="link in links" :key="link" :href="LANDING_URL">{{ link }}</a>
+        <a v-for="link in links" :key="link.section" :href="`${LANDING_URL}#${link.section}`">{{ link.label }}</a>
       </nav>
 
       <div class="actions">
-        <a :href="LANDING_URL" class="contact">Contact us</a>
+        <a :href="`${LANDING_URL}#team`" class="contact">Contact us</a>
         <RouterLink to="/login" class="nav-button">
           Login
           <span class="arrow-circle">
